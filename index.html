@@ -88,6 +88,15 @@ button:disabled{opacity:.55}
 .rows{display:flex;flex-direction:column}
 .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
+.sugg{margin-top:8px;border:1px solid var(--line,#d8dee8);border-radius:12px;overflow:hidden;max-height:min(55vh,420px);overflow-y:auto;background:var(--card,#fff)}
+.sugg button{display:flex;gap:10px;align-items:baseline;width:100%;height:auto;min-height:48px;padding:9px 12px;background:none;border:0;border-radius:0;border-top:1px solid var(--line,#e5e9f0);text-align:left;justify-content:flex-start;color:inherit;font:inherit}
+.sugg button:first-child{border-top:0}
+.sugg button:active,.sugg button:focus-visible{background:rgba(31,78,140,.08)}
+.sugg .sk{font-family:var(--f-mono,monospace);font-weight:700;white-space:nowrap}
+.sugg button{flex-wrap:wrap;row-gap:2px}.sugg .sd{order:3;flex-basis:100%;min-width:0;font-size:.85rem;color:var(--muted,#64748b);white-space:normal}
+.sugg .st{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#64748b);white-space:nowrap}
+.sugg mark{background:rgba(214,84,28,.18);color:inherit;border-radius:3px;padding:0 1px}
+.sugg .more{padding:8px 12px;font-size:.8rem;color:var(--muted,#64748b);border-top:1px solid var(--line,#e5e9f0)}
 .row.wrap{flex-wrap:wrap}.row.wrap>.grow{min-width:0;flex:1 1 0}.row .acts{flex-basis:100%;display:flex;gap:8px;justify-content:flex-end}.row .acts button{flex:1;max-width:120px}
 button.row{white-space:normal;font-weight:400;color:var(--ink)}
 .grow{flex:1;min-width:0}
@@ -322,9 +331,10 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
       <div class="eyebrow">Buscar producto o ubicación</div>
       <form class="row2" id="searchForm" autocomplete="off">
         <button type="button" class="beam" id="btnScanSearch" aria-label="Escanear" style="width:56px;padding:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button>
-        <input id="q" class="mono" placeholder="SKU, código, ubicación o pasillo (PKA, BCC)">
+        <input id="q" class="mono" placeholder="Escribe SKU, descripción, código o ubicación" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search">
         <button class="primary" type="submit">Ir</button>
       </form>
+      <div id="sugg" class="sugg" role="listbox" hidden></div>
     </div>
     <div id="result"></div>
   </section>
@@ -600,7 +610,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-11-02e";
+const BUILD="2026-12-04a";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -993,7 +1003,36 @@ function repoRender(){
 
 /* ================= Buscar ================= */
 $("#btnScanSearch").onclick=()=>openScanner("Buscar",c=>{search(c);return {msg:c};},false);
-$("#searchForm").onsubmit=e=>{e.preventDefault();search($("#q").value);};
+$("#searchForm").onsubmit=e=>{e.preventDefault();hideSugg();search($("#q").value);};
+/* Sugerencias mientras se escribe: productos (SKU, descripción, códigos) y ubicaciones, desde los datos ya cargados en el teléfono. */
+const fold=v=>String(v==null?"":v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().trim();
+let suggT=0;
+function hideSugg(){const b=$("#sugg");if(b){b.hidden=true;b.innerHTML="";}}
+function suggest(raw){
+  const box=$("#sugg"),q=fold(raw);if(!box)return;
+  if(q.length<2){hideSugg();return;}
+  const words=q.split(/\s+/).filter(Boolean),hit=[];
+  for(const it of M.items){
+    const sku=fold(it[0]),d=fold(it[1]),codes=fold(it[2])+" "+fold(it[3]);
+    let sc=-1;
+    if(sku===q)sc=0;else if(sku.startsWith(q))sc=1;else if(sku.includes(q))sc=2;
+    else if(codes.split(/[\s,;|]+/).some(c=>c&&c.startsWith(q)))sc=3;
+    else if(words.every(w=>d.includes(w)||sku.includes(w)))sc=d.startsWith(words[0])?4:5;
+    if(sc>=0)hit.push({sc,sku:it[0],d:it[1],t:"Producto"});
+  }
+  for(const l of L.items){const u=norm(l[0]);if(u.startsWith(q.replace(/\s+/g,"")))hit.push({sc:1.5,sku:u,d:l[2]?l[2]+(l[3]?" · "+l[3]:""):(zoneOf(u)||"Ubicación"),t:"Ubicación"});}
+  hit.sort((a,b)=>a.sc-b.sc||String(a.sku).localeCompare(String(b.sku)));
+  const show=hit.slice(0,15);
+  if(!show.length){box.innerHTML=`<div class="more">Sin coincidencias. Toca <b>Ir</b> para buscar el código igual.</div>`;box.hidden=false;return;}
+  const mk=(txt)=>{let h=esc(txt);words.forEach(w=>{const f=fold(txt),i=f.indexOf(w);if(i>=0&&w.length>1){const a=esc(String(txt).slice(0,i)),m=esc(String(txt).slice(i,i+w.length)),z=esc(String(txt).slice(i+w.length));h=a+"<mark>"+m+"</mark>"+z;}});return h;};
+  box.innerHTML=show.map((h,i)=>`<button type="button" role="option" data-s="${i}"><span class="sk">${mk(h.sku)}</span><span class="sd">${mk(h.d||"")}</span>${h.t==="Ubicación"?`<span class="st">Ubic.</span>`:""}</button>`).join("")
+    +(hit.length>show.length?`<div class="more">${hit.length-show.length} más… sigue escribiendo para acotar.</div>`:"");
+  box.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const h=show[+b.dataset.s];$("#q").value=h.sku;hideSugg();$("#q").blur();search(h.sku);});
+  box.hidden=false;
+}
+$("#q").addEventListener("input",e=>{clearTimeout(suggT);const v=e.target.value;suggT=setTimeout(()=>suggest(v),120);});
+$("#q").addEventListener("focus",e=>{if(e.target.value)suggest(e.target.value);});
+document.addEventListener("click",e=>{if(!e.target.closest("#sugg")&&e.target.id!=="q")hideSugg();});
 let cur=null;
 async function search(raw){
   const q=norm(raw);if(!q)return;$("#q").value=q;
