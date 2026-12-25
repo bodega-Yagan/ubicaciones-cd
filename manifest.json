@@ -1,14 +1,14 @@
 {
-  "name": "Logística Yagan",
-  "short_name": "Logística Yagan",
-  "description": "Ubicaciones, stock e inventarios del centro de distribución Yagan Depot.",
+  "name": "NEXO Ubicaciones",
+  "short_name": "NEXO Ubicaciones",
+  "description": "Ubicaciones, stock e inventarios del centro de distribución. Cliente: Yagan Depot.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "lang": "es-CL",
-  "background_color": "#000000",
+  "background_color": "#FFFFFF",
   "theme_color": "#1F4E8C",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

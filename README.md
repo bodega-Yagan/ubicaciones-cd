@@ -1,4 +1,4 @@
-# Ubicaciones CD · Yagan Depot
+# NEXO Ubicaciones · Cliente: Yagan Depot
 
 App del centro de distribución para registrar ubicaciones, stock, reposiciones e inventarios a ciegas desde el celular.
 
