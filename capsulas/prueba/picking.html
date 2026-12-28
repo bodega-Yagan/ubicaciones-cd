@@ -67,7 +67,7 @@ const Q={"cap": "picking", "title": "Picking y almacenamiento", "tf": [["Al guar
 const CAP=Q.cap,TF=Q.tf,STEPS=Q.order,MCQ=Q.mcq,shuffled=Q.shuffle;
 const TOTAL=TF.length+STEPS.length+MCQ.length;
 const hot=window.claude?.hot;
-let st={view:'start',name:'',i:0,score:0,ans:null,order:[],mq:0,mans:null};
+let st={view:'start',name:'',i:0,score:0,ans:null,order:[],mq:0,mans:null};let PERF=null;try{PERF=JSON.parse(localStorage.getItem('capsulas_perfil')||'null')}catch(e){}if(PERF)st.name=PERF.nombre+' '+PERF.apellido;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function done(){return st.view==='start'?0:st.view==='q'?st.i:st.view==='order'?TF.length:st.view==='mcq'?TF.length+STEPS.length+st.mq:TOTAL}
@@ -75,7 +75,7 @@ function fb(good,why,title){return `<div class="fb ${good?'good':'wrong'}" role=
 function render(){
   $('pts').textContent=st.score+' pts';$('bar').style.width=(done()/TOTAL*100)+'%';
   const a=$('app');
-  if(st.view==='start'){a.innerHTML=`<div class="card"><h1 style="font-size:32px">${Q.title}</h1><p class="muted">Responde ${TOTAL} desafíos. Se aprueba con 85 % o más. Al final verás tu puntaje y podrás enviárselo a tu jefe.</p><img class="yag" src="../img/yaguin.png" alt="Yaguín"><label for="nm" style="display:block;margin-top:14px;font-weight:800">Tu nombre</label><input id="nm" autocomplete="name" placeholder="Nombre y apellido" value="${esc(st.name)}"><button class="main" id="go" style="width:100%">Comenzar</button></div>`;
+  if(st.view==='start'){a.innerHTML=`<div class="card"><h1 style="font-size:32px">${Q.title}</h1><p class="muted">Responde ${TOTAL} desafíos. Se aprueba con 85 % o más. Al final verás tu puntaje y podrás enviárselo a tu jefe.</p><img class="yag" src="../img/yaguin.png" alt="Yaguín"><label for="nm" style="display:block;margin-top:14px;font-weight:800">Tu nombre</label><input id="nm" autocomplete="name" placeholder="Nombre y apellido" value="${esc(st.name)}" ${PERF?'readonly':''}><button class="main" id="go" style="width:100%">Comenzar</button></div>`;
     $('go').onclick=()=>{const n=$('nm').value.trim();if(!n){$('nm').focus();$('nm').style.borderColor='var(--bad)';return}st.name=n;st.view='q';render()};return}
   if(st.view==='q'){const c=TF[st.i];a.innerHTML=`<p class="muted" style="margin:0 0 8px">Desafío ${st.i+1} de ${TOTAL} · ¿Verdadero o falso?</p><div class="card"><p class="stmt">${c[0]}</p><p class="q">¿Esto es correcto?</p>${st.ans===null?`<div class="row"><button class="yes" id="y">Verdadero</button><button class="no" id="n">Falso</button></div>`:fb(st.ans===c[1],c[2])}</div>`;
     if(st.ans===null){$('y').onclick=()=>answer(true);$('n').onclick=()=>answer(false)}else $('nx').onclick=next;return}
