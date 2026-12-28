@@ -624,7 +624,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-28e";
+const BUILD="2026-12-28f";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1405,7 +1405,7 @@ function dsDetalle(d){
       <div style="display:flex;gap:8px;align-items:flex-end"><label class="f" style="flex:1">Fecha de entrega en destino<input type="date" id="ceFe" value="${new Date().toISOString().slice(0,10)}"></label><button type="button" class="sm primary" id="ceOk" style="height:46px">Guardar</button></div>
       <div class="hint">Míralo en el link de seguimiento. Con esto se calcula cuántos días se demora cada courier.</div></div>`:""}
     ${dsNavBtns(d)}${!ab&&dsLL(d)?`<a class="btn sm ghost" style="align-self:flex-start" href="https://www.google.com/maps/search/?api=1&query=${dsLL(d).join(",")}" target="_blank" rel="noopener">Ver en el mapa dónde se cerró</a>`:""}
-    <button type="button" class="sm ghost" id="ciHist" style="align-self:flex-start">Ver trazabilidad</button><div id="ciHistL"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${d.nv?`<button type="button" class="sm ghost" id="ciDocs">Guía y factura</button>`:""}<button type="button" class="sm ghost" id="ciHist">Ver trazabilidad</button></div><div id="ciDocsL"></div><div id="ciHistL"></div>
     ${ab&&puede?`<div class="eyebrow">Cerrar como</div><div class="seg" style="--n:${res.length}" id="ciRes">${res.map((r,i)=>`<button type="button" data-r="${r}" aria-pressed="${i===0}">${r}</button>`).join("")}</div>
     <div id="ciTrW"><label class="f">N° de seguimiento del courier<input id="ciTr" class="mono" inputmode="numeric" autocomplete="off" placeholder="Se lee solo desde la foto del comprobante"></label>
       <div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="sm ghost" id="ciTrScan">Escanear código de barras</button></div>
@@ -1421,6 +1421,9 @@ function dsDetalle(d){
     `<div class="actions">${ab?`<div class="hint">Solo el chofer o un administrador cierra este despacho.</div>`:""}${DS.admin&&ab?`<button type="button" class="ghost" id="ciAn">Anular</button>`:""}<button type="button" class="primary" id="ciNo2">Cerrar</button></div>`}
     ${DS.admin&&ab&&puede?`<button type="button" class="sm ghost" id="ciAn" style="align-self:flex-start">Anular despacho</button>`:""}`,sh=>{
       sh.querySelector("#ciNo2").onclick=closeSheet;
+      const dc=sh.querySelector("#ciDocs");if(dc)dc.onclick=async()=>{const box=sh.querySelector("#ciDocsL");box.innerHTML=`<div class="empty">Buscando documentos de la NV ${esc(d.nv)}…</div>`;
+        try{const l=await api("api_despDocs",d.nv);box.innerHTML=l.length?`<div class="rows">${l.map(x=>`<div class="row"><div class="grow"><div class="t">${esc(x.doc)}</div><div class="s">${esc(x.tipo)}${x.fecha?" · "+esc(x.fecha):""}</div></div>${x.url?`<a class="btn sm primary" href="${esc(x.url)}" target="_blank" rel="noopener">Descargar PDF</a>`:`<span class="hint">PDF aún no disponible</span>`}</div>`).join("")}</div>`:`<div class="empty">La NV ${esc(d.nv)} todavía no tiene guía ni factura.</div>`;}
+        catch(x){box.innerHTML=`<div class="empty">${esc(errMsg(x))}</div>`;}};
       sh.querySelector("#ciHist").onclick=async()=>{const box=sh.querySelector("#ciHistL");box.innerHTML=`<div class="empty">Cargando…</div>`;
         try{const h=await api("api_despHistorial",d.id);box.innerHTML=h.length?`<div class="rows">${h.map(x=>`<div class="row" style="align-items:flex-start"><div class="grow"><div class="t">${esc(x.evento)}</div><div class="s">${esc(x.detalle)}</div></div><div class="s" style="text-align:right">${fmtDate(x.ts)}<br>${esc(x.por)}</div></div>`).join("")}</div>`:`<div class="empty">Sin eventos registrados.</div>`;}
         catch(x){box.innerHTML=`<div class="empty">${esc(errMsg(x))}</div>`;}};
