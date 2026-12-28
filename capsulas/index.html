@@ -218,7 +218,7 @@ function setupDiploma(){const btn=$('dpdf'),inp=$('dn'),msg=$('dmsg');if(!btn)re
 const anchorDL={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
 function getDL(){return window.claude&&claude.use?claude.use('downloads').then(d=>d||null).catch(()=>null):Promise.resolve(anchorDL)}
 // ---- registro en la planilla de Google (página propia) ----
-const API='';
+const API='https://script.google.com/macros/s/AKfycby6KfJlP7K6uVTobN5-cImoZzpD9YQYAlSC_iM3Ek5BxpZk0gpeqR6jnGhk3cC7_BcU/exec';
 let DEV='';try{DEV=localStorage.getItem('capsulas_dispositivo')||'';if(!DEV){DEV=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));localStorage.setItem('capsulas_dispositivo',DEV)}}catch(e){DEV='sin-id'}
 function estadoCap(c){const r=res[c.id];const n=['video','info','afiche'].filter(t=>seen[c.id+'-'+t]).length;if(capDone(c))return '✓ '+r.pct+' %';if(r)return r.pct+' %'+(n<3?' ('+n+'/3)':'');return n?n+'/3':'—'}
 let atmr=null;
