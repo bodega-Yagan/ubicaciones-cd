@@ -386,6 +386,8 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
     </div>
   </section>
   <section class="view" id="v-despachos" hidden>
+    <div class="card" id="dsResCard" hidden><div class="meta" style="justify-content:space-between"><span class="eyebrow">Couriers · últimos 30 días</span><span class="hint" id="dsResProp"></span></div><div class="tbl" id="dsRes"></div>
+      <div class="hint">Días = desde que se dejó en el courier hasta que el courier lo entregó en destino (se marca en cada despacho con "Entregado en destino").</div></div>
     <div class="card">
       <div class="meta" style="justify-content:space-between"><span class="eyebrow">Despachos</span><span class="hint" id="dsQuien"></span></div>
       <div class="seg" id="dsSeg" style="--n:3"><button type="button" data-f="pend" aria-pressed="true">Por despachar</button><button type="button" data-f="ruta">En ruta</button><button type="button" data-f="hecho">Cerrados</button></div>
@@ -1250,11 +1252,16 @@ let DS=null,dsF="pend",dsSel=new Set();
 const DS_ABIERTO=e=>e==="Preparado"||e==="En ruta";
 $("#dsSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;dsF=b.dataset.f;$("#dsSeg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderDesp();};
 async function loadDesp(){
-  try{DS=await api("api_despLista",7);$("#dsSalida").hidden=!DS.puedeChofer;$("#dsQuien").textContent=DS.puedeChofer?"Chofer / administrador":"";renderDesp();}
+  try{DS=await api("api_despLista",7);if(DS.admin)loadDespRes();$("#dsSalida").hidden=!DS.puedeChofer;$("#dsQuien").textContent=DS.puedeChofer?"Chofer / administrador":"";renderDesp();}
   catch(e){$("#dsList").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}
 }
 function dsLink(d){const t=DS&&DS.links&&DS.links[d.courier];return t&&d.tracking?t.replace('{n}',encodeURIComponent(d.tracking)):'';}
 function dsTrk(d){const u=dsLink(d);return u?`<a href="${esc(u)}" target="_blank" rel="noopener" class="mono" data-copy="${esc(d.tracking)}">${esc(d.tracking)}</a>`:`<span class="mono">${esc(d.tracking)}</span>`;}
+async function loadDespRes(){
+  try{const r=await api("api_despResumen",30);$("#dsResCard").hidden=false;$("#dsResProp").textContent=r.propios?r.propios+" entregas directas":"";
+    $("#dsRes").innerHTML=r.couriers.length?`<table><thead><tr><th>Courier</th><th>Envíos</th><th>Días prom.</th><th>Máx.</th><th>Sin confirmar</th><th>Gasto</th></tr></thead><tbody>${r.couriers.map(c=>`<tr><td><b>${esc(c.courier)}</b></td><td>${c.envios}</td><td><b>${c.promedioDias==null?"–":String(c.promedioDias).replace(".",",")}</b></td><td>${c.maxDias==null?"–":c.maxDias}</td><td>${c.sinConfirmar}</td><td>$${fmt(c.valor)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Aún no hay envíos por courier cerrados.</div>`;}
+  catch(e){$("#dsResCard").hidden=true;}
+}
 function dsTag(d){const c=d.estado==="En ruta"?"Sobrante":d.estado==="Preparado"?"sc":"Cuadra";return `<span class="st ${c}">${esc(d.estado)}</span>`;}
 function dsDest(d){return d.tipo==="Courier"?esc(d.courier)+(d.destino?" · "+esc(d.destino):""):d.tipo==="Retira cliente"?"Retira en bodega":esc(d.destino);}
 function renderDesp(){
@@ -1264,7 +1271,7 @@ function renderDesp(){
     ${dsF==="pend"&&DS.puedeChofer&&d.tipo!=="Retira cliente"?`<input type="checkbox" data-sel="${esc(d.id)}" ${dsSel.has(d.id)?"checked":""} style="width:22px;height:22px;margin-top:4px">`:""}
     <div class="grow" data-ds="${esc(d.id)}" role="button" style="cursor:pointer"><div class="t">${d.nv?"NV "+esc(d.nv)+" · ":""}${esc(d.cliente||"Sin cliente")}</div>
     <div class="s">${esc(d.tipo)} · ${dsDest(d)}${d.bultos?" · "+d.bultos+" bulto"+(d.bultos>1?"s":""):""}</div>
-    <div class="s">${d.estado==="En ruta"?"Salió "+fmtDate(d.salida)+" · "+esc(d.vehiculo)+" · "+esc(d.chofer):DS_ABIERTO(d.estado)?"Preparado "+fmtDate(d.creado)+" por "+esc(d.creadoPor):"Cerrado "+fmtDate(d.cierre)+(d.tracking?" · Seguimiento "+dsTrk(d):"")+(d.recibe?" · "+esc(d.recibe):"")}</div>
+    <div class="s">${d.estado==="En ruta"?"Salió "+fmtDate(d.salida)+" · "+esc(d.vehiculo)+" · "+esc(d.chofer):DS_ABIERTO(d.estado)?"Preparado "+fmtDate(d.creado)+" por "+esc(d.creadoPor):"Cerrado "+fmtDate(d.cierre)+(d.diasCourier!=null&&d.entDestino?" · llegó en "+d.diasCourier+" día"+(d.diasCourier===1?"":"s"):"")+(d.valor?" · $"+fmt(d.valor):"")+(d.tracking?" · Seguimiento "+dsTrk(d):"")+(d.recibe?" · "+esc(d.recibe):"")}</div>
     ${d.motivo?`<div class="s" style="color:var(--warn)">${esc(d.motivo)}</div>`:""}</div>${dsTag(d)}</div>`).join(""):`<div class="empty">${dsF==="pend"?"No hay despachos por preparar.":dsF==="ruta"?"No hay despachos en ruta.":"Sin despachos cerrados en los últimos 7 días."}</div>`;
   $("#dsList").querySelectorAll("[data-sel]").forEach(c=>c.onchange=()=>{c.checked?dsSel.add(c.dataset.sel):dsSel.delete(c.dataset.sel);});
   $("#dsList").querySelectorAll("[data-ds]").forEach(x=>x.onclick=()=>dsDetalle(DS.lista.find(d=>d.id===x.dataset.ds)));
@@ -1326,13 +1333,18 @@ function dsDetalle(d){
   sheet(`<h2>${d.nv?"NV "+esc(d.nv):"Despacho"} · ${esc(d.cliente||"")}</h2>
     <div class="s">${esc(d.tipo)} · ${dsDest(d)}${d.bultos?" · "+d.bultos+" bultos":""}${d.docs?" · "+esc(d.docs):""}</div>${d.obs?`<div class="s">${esc(d.obs)}</div>`:""}${d.mailVend||d.mailCli?`<div class="s">Aviso a: ${esc([d.mailVend,d.mailCli].filter(Boolean).join(", "))}</div>`:""}
     <div>${dsTag(d)} <span class="hint">Preparado ${fmtDate(d.creado)} por ${esc(d.creadoPor)}${d.salida?" · salió "+fmtDate(d.salida)+" ("+esc(d.vehiculo)+", "+esc(d.chofer)+")":""}</span></div>
-    ${!ab?`<div class="banner">${esc(d.estado)} ${fmtDate(d.cierre)}${d.tracking?"<br>Seguimiento: <b>"+dsTrk(d)+"</b>"+(dsLink(d)?" <span class='hint'>(toca para ver el estado en "+esc(d.courier)+")</span>":""):""}${d.recibe?"<br>"+(d.tipo==="Retira cliente"?"Retiró":"Recibió")+": <b>"+esc(d.recibe)+"</b> "+esc(d.rutRecibe):""}<br>Cerrado por ${esc(d.cerradoPor)}${d.aviso?"<br><span class='hint'>"+esc(d.aviso)+"</span>":""}
+    ${!ab?`<div class="banner">${esc(d.estado)} ${fmtDate(d.cierre)}${d.tracking?"<br>Seguimiento: <b>"+dsTrk(d)+"</b>"+(dsLink(d)?" <span class='hint'>(toca para ver el estado en "+esc(d.courier)+")</span>":""):""}${d.recibe?"<br>"+(d.tipo==="Retira cliente"?"Retiró":"Recibió")+": <b>"+esc(d.recibe)+"</b> "+esc(d.rutRecibe):""}${d.valor?"<br>Valor del envío: <b>$"+fmt(d.valor)+"</b>":""}${d.entDestino?"<br>Entregado en destino: <b>"+fmtDate(d.entDestino).slice(0,5)+"</b> ("+d.diasCourier+" día"+(d.diasCourier===1?"":"s")+" en el courier)":""}<br>Cerrado por ${esc(d.cerradoPor)}${d.aviso?"<br><span class='hint'>"+esc(d.aviso)+"</span>":""}
       ${d.foto?`<br><a href="${esc(d.foto)}" target="_blank" rel="noopener">Ver foto</a>`:""}${d.firma?` · <a href="${esc(d.firma)}" target="_blank" rel="noopener">Ver firma</a>`:""}</div>`:""}
     ${d.motivo?`<div class="s" style="color:var(--warn)">${esc(d.motivo)}</div>`:""}
+    ${(d.estado==="Dejado en courier"||d.estado==="Entregado por courier")&&DS.puedeChofer?`<div class="card" style="padding:12px"><div class="eyebrow">¿El courier ya lo entregó en destino?</div>
+      <div style="display:flex;gap:8px;align-items:flex-end"><label class="f" style="flex:1">Fecha de entrega en destino<input type="date" id="ceFe" value="${new Date().toISOString().slice(0,10)}"></label><button type="button" class="sm primary" id="ceOk" style="height:46px">Guardar</button></div>
+      <div class="hint">Míralo en el link de seguimiento. Con esto se calcula cuántos días se demora cada courier.</div></div>`:""}
+    <button type="button" class="sm ghost" id="ciHist" style="align-self:flex-start">Ver trazabilidad</button><div id="ciHistL"></div>
     ${ab&&puede?`<div class="eyebrow">Cerrar como</div><div class="seg" style="--n:${res.length}" id="ciRes">${res.map((r,i)=>`<button type="button" data-r="${r}" aria-pressed="${i===0}">${r}</button>`).join("")}</div>
     <div id="ciTrW"><label class="f">N° de seguimiento del courier<input id="ciTr" class="mono" inputmode="numeric" autocomplete="off" placeholder="Se lee solo desde la foto del comprobante"></label>
       <div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="sm ghost" id="ciTrScan">Escanear código de barras</button></div>
-      <div class="hint" id="ciTrMsg"></div><div id="ciTrCand" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
+      <div class="hint" id="ciTrMsg"></div><div id="ciTrCand" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <label class="f" style="margin-top:8px">Valor del envío ($)<input id="ciVa" inputmode="numeric" placeholder="Se lee de la boleta del courier"></label></div>
     <label class="f" id="ciNoW">Nombre de quien ${d.tipo==="Retira cliente"?"retira":"recibe"}<input id="ciNo"></label>
     <label class="f" id="ciRuW">RUT<input id="ciRu" placeholder="12.345.678-9" autocapitalize="characters"></label>
     <div id="ciFiW"><div class="eyebrow" style="margin-bottom:6px">Firma</div><canvas id="ciFi" style="width:100%;height:170px;border:1.5px dashed var(--line);border-radius:10px;touch-action:none;background:#fff"></canvas><button type="button" class="sm ghost" id="ciFiB" style="margin-top:6px">Borrar firma</button></div>
@@ -1343,6 +1355,10 @@ function dsDetalle(d){
     `<div class="actions">${ab?`<div class="hint">Solo el chofer o un administrador cierra este despacho.</div>`:""}${DS.admin&&ab?`<button type="button" class="ghost" id="ciAn">Anular</button>`:""}<button type="button" class="primary" id="ciNo2">Cerrar</button></div>`}
     ${DS.admin&&ab&&puede?`<button type="button" class="sm ghost" id="ciAn" style="align-self:flex-start">Anular despacho</button>`:""}`,sh=>{
       sh.querySelector("#ciNo2").onclick=closeSheet;
+      sh.querySelector("#ciHist").onclick=async()=>{const box=sh.querySelector("#ciHistL");box.innerHTML=`<div class="empty">Cargando…</div>`;
+        try{const h=await api("api_despHistorial",d.id);box.innerHTML=h.length?`<div class="rows">${h.map(x=>`<div class="row" style="align-items:flex-start"><div class="grow"><div class="t">${esc(x.evento)}</div><div class="s">${esc(x.detalle)}</div></div><div class="s" style="text-align:right">${fmtDate(x.ts)}<br>${esc(x.por)}</div></div>`).join("")}</div>`:`<div class="empty">Sin eventos registrados.</div>`;}
+        catch(x){box.innerHTML=`<div class="empty">${esc(errMsg(x))}</div>`;}};
+      const ce=sh.querySelector("#ceOk");if(ce)ce.onclick=async()=>{try{const r=await api("api_despCourierEntregado",d.id,sh.querySelector("#ceFe").value);closeSheet();toast("Guardado"+(r.dias!==""?": "+r.dias+" días en el courier":""),3500);loadDesp();}catch(x){toast(errMsg(x),4000);}};
       const an=sh.querySelector("#ciAn");if(an)an.onclick=async()=>{const m=prompt("Motivo de la anulación");if(m===null)return;try{await api("api_despAnular",d.id,m);closeSheet();toast("Despacho anulado");loadDesp();}catch(x){toast(errMsg(x),4000);}};
       if(!(ab&&puede))return;
       let res1=res[0],foto="",firmado=false;
@@ -1368,6 +1384,7 @@ function dsDetalle(d){
           if(res1==="Dejado en courier")leerTrk();};img.src=u;};
       const leerTrk=async()=>{const msg=sh.querySelector("#ciTrMsg"),cand=sh.querySelector("#ciTrCand");msg.textContent="Leyendo el N° de seguimiento de la foto…";cand.innerHTML="";
         try{QUIET.add("api_despLeerTracking");const r=await api("api_despLeerTracking",foto,d.courier);QUIET.delete("api_despLeerTracking");
+          if(r.valor&&!sh.querySelector("#ciVa").value.trim())sh.querySelector("#ciVa").value=fmt(r.valor);
           if(r.tracking){if(!sh.querySelector("#ciTr").value.trim())sh.querySelector("#ciTr").value=r.tracking;msg.textContent="Revisa que el número coincida con el comprobante.";}
           else msg.textContent="No pude leer el número en la foto. Escanéalo o escríbelo.";
           cand.innerHTML=(r.candidatos||[]).length>1?r.candidatos.map(n=>`<button type="button" class="sm ghost mono" data-c="${esc(n)}">${esc(n)}</button>`).join(""):"";
@@ -1379,7 +1396,7 @@ function dsDetalle(d){
         try{const c=await gps(),ent=res1==="Entregado"||res1==="Retirado";
           if(ent&&!firmado)throw new Error("Falta la firma.");
           const o={tracking:sh.querySelector("#ciTr").value.trim(),recibe:sh.querySelector("#ciNo").value.trim(),rutRecibe:sh.querySelector("#ciRu").value.trim(),
-            foto:res1==="No entregado"?"":foto,firma:ent?cv.toDataURL("image/png"):"",motivo:sh.querySelector("#ciMo").value.trim(),lat:c?c.latitude:null,lng:c?c.longitude:null};
+            foto:res1==="No entregado"?"":foto,firma:ent?cv.toDataURL("image/png"):"",motivo:sh.querySelector("#ciMo").value.trim(),valor:sh.querySelector("#ciVa").value.trim(),lat:c?c.latitude:null,lng:c?c.longitude:null};
           const r=await api("api_despCerrar",d.id,res1,o);closeSheet();beep(true);toast(res1==="No entregado"?"Queda para otra salida":"Despacho cerrado"+(r&&/^Enviado/.test(r.aviso||"")?" · correo enviado":""),3500);loadDesp();}
         catch(x){sh.querySelector("#ciErr").textContent=errMsg(x);b.disabled=false;}};
     });
