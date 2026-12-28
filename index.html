@@ -125,6 +125,7 @@ nav button[aria-current="true"]{color:var(--upright)}
 .login h1{font-size:2.3rem}
 .sheet-bg{position:fixed;inset:0;z-index:20;background:rgba(10,15,22,.55);display:flex;align-items:flex-end}
 .sheet{width:100%;max-width:640px;margin:0 auto;background:var(--surface);border-radius:16px 16px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
+.sheet>*{flex-shrink:0}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);font-weight:600}
 .scan-ov{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
 .scan-ov video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
@@ -624,7 +625,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-28f";
+const BUILD="2026-12-28g";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1340,7 +1341,7 @@ async function dsNuevo(){
   let nvs=[];
   sheet(`<h2>Nuevo despacho</h2>
     <label class="f">Nota de venta<input id="dnBus" placeholder="Busca por N° de NV o cliente" autocomplete="off"></label>
-    <div class="rows" id="dnNVs" style="max-height:34vh;overflow:auto"><div class="empty">Cargando NV de ControlERP…</div></div>
+    <div class="rows" id="dnNVs" style="max-height:34vh;overflow:auto;flex:none"><div class="empty">Cargando NV de ControlERP…</div></div>
     <div id="dnElegida" class="banner" hidden></div>
     <label class="f">Cliente<input id="dnCli" placeholder="Nombre del cliente"></label>
     <div class="eyebrow">Tipo</div>
