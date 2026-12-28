@@ -1285,6 +1285,10 @@ async function dsNuevo(){
     <label class="f" id="dnDestW"><span id="dnDestL">Dirección de entrega</span><input id="dnDest" placeholder="Calle, número, comuna"></label>
     <label class="f">Bultos<input id="dnBul" type="number" inputmode="numeric" min="0" value="1"></label>
     <label class="f">Observación<input id="dnObs" placeholder="Opcional"></label>
+    <label class="f">Correo de la vendedora (recibe el respaldo)<input id="dnMV" type="email" list="dnVendL" autocapitalize="none" placeholder="vendedora@yagandepot.cl"></label>
+    <datalist id="dnVendL">${(DS.vendedoras||[]).map(v=>`<option value="${esc(v)}">`).join("")}</datalist>
+    <label class="f">Correo del cliente (opcional)<input id="dnMC" type="email" autocapitalize="none" placeholder="cliente@empresa.cl"></label>
+    <div class="hint">Al cerrar el despacho llega un correo con la foto, la firma y el seguimiento a bodega, al chofer y a estos correos.</div>
     <div class="err" id="dnErr"></div>
     <div class="actions"><button type="button" class="ghost" id="dnNo">Cancelar</button><button class="primary" id="dnOk">Guardar</button></div>`,sh=>{
       let tipo="Directo a cliente",elegida=null;
@@ -1301,7 +1305,7 @@ async function dsNuevo(){
         sh.querySelector("#dnDestL").textContent=tipo==="Courier"?"Destino (ciudad o sucursal, opcional)":"Dirección de entrega";};
       sh.querySelector("#dnNo").onclick=closeSheet;
       sh.onsubmit=async e=>{e.preventDefault();const o={tipo,nv:elegida?elegida.nv:"",docs:elegida?elegida.docs:"",rut:elegida?elegida.rut:"",cliente:sh.querySelector("#dnCli").value.trim(),
-        courier:sh.querySelector("#dnCour").value,destino:tipo==="Retira cliente"?"":sh.querySelector("#dnDest").value.trim(),bultos:sh.querySelector("#dnBul").value,obs:sh.querySelector("#dnObs").value.trim()};
+        courier:sh.querySelector("#dnCour").value,destino:tipo==="Retira cliente"?"":sh.querySelector("#dnDest").value.trim(),bultos:sh.querySelector("#dnBul").value,obs:sh.querySelector("#dnObs").value.trim(),mailVend:sh.querySelector("#dnMV").value.trim(),mailCli:sh.querySelector("#dnMC").value.trim()};
         try{sh.querySelector("#dnOk").disabled=true;await api("api_despCrear",o);closeSheet();toast("Despacho preparado");beep(true);dsF="pend";loadDesp();}
         catch(x){sh.querySelector("#dnErr").textContent=errMsg(x);sh.querySelector("#dnOk").disabled=false;}};
     });
@@ -1320,9 +1324,9 @@ function dsDetalle(d){
   if(!d)return;const ab=DS_ABIERTO(d.estado),puede=DS.puedeChofer||d.tipo==="Retira cliente";
   const res=d.tipo==="Retira cliente"?["Retirado"]:d.tipo==="Courier"?["Dejado en courier","No entregado"]:["Entregado","No entregado"];
   sheet(`<h2>${d.nv?"NV "+esc(d.nv):"Despacho"} · ${esc(d.cliente||"")}</h2>
-    <div class="s">${esc(d.tipo)} · ${dsDest(d)}${d.bultos?" · "+d.bultos+" bultos":""}${d.docs?" · "+esc(d.docs):""}</div>${d.obs?`<div class="s">${esc(d.obs)}</div>`:""}
+    <div class="s">${esc(d.tipo)} · ${dsDest(d)}${d.bultos?" · "+d.bultos+" bultos":""}${d.docs?" · "+esc(d.docs):""}</div>${d.obs?`<div class="s">${esc(d.obs)}</div>`:""}${d.mailVend||d.mailCli?`<div class="s">Aviso a: ${esc([d.mailVend,d.mailCli].filter(Boolean).join(", "))}</div>`:""}
     <div>${dsTag(d)} <span class="hint">Preparado ${fmtDate(d.creado)} por ${esc(d.creadoPor)}${d.salida?" · salió "+fmtDate(d.salida)+" ("+esc(d.vehiculo)+", "+esc(d.chofer)+")":""}</span></div>
-    ${!ab?`<div class="banner">${esc(d.estado)} ${fmtDate(d.cierre)}${d.tracking?"<br>Seguimiento: <b>"+dsTrk(d)+"</b>"+(dsLink(d)?" <span class='hint'>(toca para ver el estado en "+esc(d.courier)+")</span>":""):""}${d.recibe?"<br>"+(d.tipo==="Retira cliente"?"Retiró":"Recibió")+": <b>"+esc(d.recibe)+"</b> "+esc(d.rutRecibe):""}<br>Cerrado por ${esc(d.cerradoPor)}
+    ${!ab?`<div class="banner">${esc(d.estado)} ${fmtDate(d.cierre)}${d.tracking?"<br>Seguimiento: <b>"+dsTrk(d)+"</b>"+(dsLink(d)?" <span class='hint'>(toca para ver el estado en "+esc(d.courier)+")</span>":""):""}${d.recibe?"<br>"+(d.tipo==="Retira cliente"?"Retiró":"Recibió")+": <b>"+esc(d.recibe)+"</b> "+esc(d.rutRecibe):""}<br>Cerrado por ${esc(d.cerradoPor)}${d.aviso?"<br><span class='hint'>"+esc(d.aviso)+"</span>":""}
       ${d.foto?`<br><a href="${esc(d.foto)}" target="_blank" rel="noopener">Ver foto</a>`:""}${d.firma?` · <a href="${esc(d.firma)}" target="_blank" rel="noopener">Ver firma</a>`:""}</div>`:""}
     ${d.motivo?`<div class="s" style="color:var(--warn)">${esc(d.motivo)}</div>`:""}
     ${ab&&puede?`<div class="eyebrow">Cerrar como</div><div class="seg" style="--n:${res.length}" id="ciRes">${res.map((r,i)=>`<button type="button" data-r="${r}" aria-pressed="${i===0}">${r}</button>`).join("")}</div>
@@ -1376,7 +1380,7 @@ function dsDetalle(d){
           if(ent&&!firmado)throw new Error("Falta la firma.");
           const o={tracking:sh.querySelector("#ciTr").value.trim(),recibe:sh.querySelector("#ciNo").value.trim(),rutRecibe:sh.querySelector("#ciRu").value.trim(),
             foto:res1==="No entregado"?"":foto,firma:ent?cv.toDataURL("image/png"):"",motivo:sh.querySelector("#ciMo").value.trim(),lat:c?c.latitude:null,lng:c?c.longitude:null};
-          await api("api_despCerrar",d.id,res1,o);closeSheet();beep(true);toast(res1==="No entregado"?"Queda para otra salida":"Despacho cerrado");loadDesp();}
+          const r=await api("api_despCerrar",d.id,res1,o);closeSheet();beep(true);toast(res1==="No entregado"?"Queda para otra salida":"Despacho cerrado"+(r&&/^Enviado/.test(r.aviso||"")?" · correo enviado":""),3500);loadDesp();}
         catch(x){sh.querySelector("#ciErr").textContent=errMsg(x);b.disabled=false;}};
     });
 }
