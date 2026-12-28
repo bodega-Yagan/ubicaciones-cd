@@ -624,7 +624,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-28c";
+const BUILD="2026-12-28d";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1349,9 +1349,9 @@ async function dsNuevo(){
     <label class="f" id="dnDestW"><span id="dnDestL">Dirección de entrega</span><input id="dnDest" placeholder="Calle, número, comuna"></label>
     <label class="f">Bultos<input id="dnBul" type="number" inputmode="numeric" min="0" value="1"></label>
     <label class="f">Observación<input id="dnObs" placeholder="Opcional"></label>
-    <div class="banner" style="font-size:.9rem">El aviso llega solo a: <b>bodega</b>, <b>el chofer</b> y <b>vendedoras</b> (${esc((DS.vendedoras||[]).join(", "))}).</div>
-    <details><summary class="hint" style="cursor:pointer">Agregar otro correo interno (opcional)</summary><label class="f"><input id="dnMV" type="email" autocapitalize="none" placeholder="otra@yagandepot.cl"></label></details>
-    <label class="f">Correo del cliente (opcional)<input id="dnMC" type="email" autocapitalize="none" placeholder="cliente@empresa.cl"></label>
+    <label class="f">Vendedora de esta venta<select id="dnMV" required><option value="">Elige la vendedora</option>${(DS.vendedoras||[]).map(v=>`<option value="${esc(v.correo)}">${esc(v.nombre)}</option>`).join("")}</select></label>
+    <div class="hint">Al cerrar, el respaldo llega solo a bodega Yagan y a esta vendedora.</div>
+    <input id="dnMC" type="hidden">
     <div class="hint" id="dnAnt"></div>
     <div class="err" id="dnErr"></div>
     <div class="actions"><button type="button" class="ghost" id="dnNo">Cancelar</button><button class="primary" id="dnOk">Guardar</button></div>`,sh=>{
@@ -1362,12 +1362,13 @@ async function dsNuevo(){
           sh.querySelector("#dnElegida").innerHTML=`<b>NV ${esc(elegida.nv)}</b> · ${esc(elegida.docs||"sin documentos")} <button type="button" class="sm ghost" id="dnQuitar" style="margin-left:8px">Quitar</button>`;
           sh.querySelector("#dnQuitar").onclick=()=>{elegida=null;sh.querySelector("#dnElegida").hidden=true;};
           if(elegida.cliente)sh.querySelector("#dnCli").value=elegida.cliente;
+          if(elegida.vendedora)sh.querySelector("#dnMV").value=elegida.vendedora;
           const a=elegida.anterior;sh.querySelector("#dnAnt").textContent="";
           if(a){const bt=sh.querySelector(`#dnTipo [data-t="${a.tipo}"]`);if(bt)bt.click();
             if(a.courier)sh.querySelector("#dnCour").value=a.courier;
             if(a.destino&&!sh.querySelector("#dnDest").value)sh.querySelector("#dnDest").value=a.destino;
-            if(a.mailCli&&!sh.querySelector("#dnMC").value)sh.querySelector("#dnMC").value=a.mailCli;
-            sh.querySelector("#dnAnt").textContent="Completé tipo, dirección y correo con el último despacho de este cliente. Revísalos.";}});};
+            if(a.mailVend&&!elegida.vendedora)sh.querySelector("#dnMV").value=a.mailVend.split(/[ ,]+/)[0];
+            sh.querySelector("#dnAnt").textContent="Completé tipo, dirección y vendedora con el último despacho de este cliente. Revísalos.";}});};
       sh.querySelector("#dnBus").oninput=pinta;
       api("api_despNVs",20).then(r=>{nvs=r;pinta();}).catch(e=>{sh.querySelector("#dnNVs").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;});
       sh.querySelector("#dnTipo").onclick=e=>{const b=e.target.closest("button");if(!b)return;tipo=b.dataset.t;sh.querySelector("#dnTipo").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
