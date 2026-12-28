@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cápsulas CD Yagan</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="Portal de capacitación para operarios de bodega con cápsulas por procedimiento, un video de bienvenida del personaje Yaguín, avance por cápsula y diploma descargable al completarlas. Cada cápsula tiene un video animado, un resumen de lo esencial y una prueba interactiva con puntaje. Se navega desde el celular; incluye embalaje y próximas cápsulas de recepción, conteo, picking y seguridad. Estilo caricatura con colores naranja y azul marino.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6F4EE,#0F1A30);--card:light-dark(#FFFDF8,#18264A);--ink:light-dark(#14213D,#F1EEE6);--soft:light-dark(#4A5568,#BFC9DA);--line:light-dark(#DDD8CC,#2C3B63);--or:#F28C28;--ok:light-dark(#2F7D4F,#5BC287)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip}
+a{color:inherit}h1,h2,h3{line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.poster{display:block;border-radius:16px;overflow:hidden;border:3px solid var(--ink,#14213D);background:#fff}.poster img{display:block;width:100%;height:auto}.dl{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}.dl .btn{font:inherit;cursor:pointer;flex:1 1 200px;text-align:center;padding:14px 16px;border-radius:12px;background:#F28C28;color:#14213D;font-weight:900;text-decoration:none;border:3px solid #14213D}.dl .btn.ghost{background:#FFFDF8}</style>
+</head>
+<body>
+<style>
+.top{background:#14213D;color:#F6F4EE}
+.top .in{max-width:980px;margin:0 auto;padding:16px 18px;display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--or);display:grid;place-items:center;flex:none}
+.top b{font-weight:900;font-size:18px}.top small{display:block;color:#C9D3E3;font-size:13px}
+.back{margin-left:auto;background:none;border:2px solid #F6F4EE;border-radius:30px;padding:8px 16px;min-height:44px;color:#F6F4EE;font-weight:800;text-decoration:none}
+main{max-width:980px;margin:0 auto;padding:20px 18px 48px}
+</style>
+<header class="top"><div class="in">
+<div class="logo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30"><polygon points="3,11 9,7 27,7 21,11" fill="#DDAF77" stroke="#14213D" stroke-width="2" stroke-linejoin="round"/><polygon points="21,11 27,7 27,22 21,26" fill="#A9773F" stroke="#14213D" stroke-width="2" stroke-linejoin="round"/><rect x="3" y="11" width="18" height="15" fill="#C8935A" stroke="#14213D" stroke-width="2"/></svg></div>
+<div><b>Cápsulas CD Yagan</b><small>Capacitación para operarios</small></div>
+<a class="back" id="back" href="#inicio" hidden>← Cápsulas</a>
+</div></header>
+<main id="app"></main>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;margin:8px 0 26px}
+.hero h1{font-size:clamp(32px,6vw,48px);font-weight:900;letter-spacing:-.02em}
+.hero p{color:var(--soft);font-size:17px;max-width:46ch}
+.hero svg{width:100%;height:auto}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.hero .pic{order:-1;max-width:340px}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+.cap{display:flex;flex-direction:column;gap:10px;background:var(--card);border:3px solid #14213D;border-radius:20px;padding:18px;text-decoration:none;box-shadow:5px 5px 0 #14213D;min-height:190px}
+.cap.off{border-style:dashed;box-shadow:none;opacity:.75}
+.cap .num{font-weight:900;color:var(--or);font-size:14px;letter-spacing:.08em}
+.cap h2{font-size:23px;font-weight:900}
+.cap p{margin:0;color:var(--soft);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.tags span{font-size:13px;font-weight:800;border-radius:20px;padding:4px 10px;background:color-mix(in srgb,var(--or) 22%,transparent)}
+.tags .done{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
+.tags .soon{background:transparent;border:2px dashed var(--line);color:var(--soft)}
+.sec{font-size:15px;font-weight:800;color:var(--soft);margin:28px 0 12px}
+</style>
+
+<style>
+.ctop h1{font-size:clamp(28px,5vw,40px);font-weight:900;margin:4px 0 6px}
+.ctop p{margin:0;color:var(--soft)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 16px}@media (max-width:560px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tabs button{flex:none;min-height:46px;padding:0 18px;border-radius:30px;border:3px solid #14213D;background:var(--card);font-weight:800}
+.tabs button[aria-pressed=true]{background:var(--or);color:#14213D}
+video{width:100%;border-radius:18px;border:3px solid #14213D;background:#14213D;display:block}
+.note{font-size:14px;color:var(--soft);margin:10px 0 0}
+.steps{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.steps b.n{flex:none;width:40px;height:40px;border-radius:50%;background:var(--or);color:#14213D;display:grid;place-items:center;font-weight:900;font-size:19px}
+.steps h3{font-size:18px;font-weight:800;margin:0 0 2px}.steps p{margin:0;color:var(--soft);font-size:15px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+@media(max-width:600px){.two{grid-template-columns:1fr}}
+.yes,.no{border-radius:16px;padding:14px 16px;border:3px solid}
+.yes{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.no{border-color:#B3261E;background:color-mix(in srgb,#B3261E 10%,transparent)}
+.yes h3{color:var(--ok)}.no h3{color:light-dark(#B3261E,#F0776F)}
+.yes ul,.no ul{margin:8px 0 0;padding-left:20px}
+.rule{margin-top:16px;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:3px solid #14213D;border-radius:18px;padding:16px}
+@media(max-width:600px){.rule{grid-template-columns:1fr}}
+.rule .ob{display:inline-block;border:3px solid #B3261E;color:light-dark(#B3261E,#F0776F);border-radius:10px;padding:2px 10px;font-weight:900;font-size:13px;letter-spacing:.06em}
+.panel{margin-top:28px;background:var(--card);border:3px solid #14213D;border-radius:22px;padding:18px}.panel h2{font-size:24px;font-weight:900;margin:0 0 4px}
+.scroll{overflow-x:auto;margin-top:10px}.panel table{border-collapse:collapse;width:100%;font-size:15px}.panel th,.panel td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.panel th{font-weight:800}.panel .name{text-align:left;position:sticky;left:0;background:var(--card)}.panel td.ok{color:var(--ok);font-weight:800}.panel td.bad{color:light-dark(#B3261E,#F0776F);font-weight:800}.panel td.mid{font-weight:800}.panel td.mut{color:var(--soft)}
+.welcome{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;align-items:center;background:var(--card);border:3px solid #14213D;border-radius:22px;padding:18px;margin:22px 0}
+@media(max-width:700px){.welcome{grid-template-columns:1fr}}
+.welcome h2,.dip h2,.prog h2{font-size:26px;font-weight:900;margin:0 0 6px}.welcome p{margin:0;color:var(--soft)}.okt{color:var(--ok)}
+.prog{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 18px}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}.ph b{font-weight:800}
+.pbar{height:16px;border-radius:10px;background:var(--line);overflow:hidden;margin-top:10px}.pbar i{display:block;height:100%;background:var(--ok);border-radius:10px}
+.dip{margin-top:28px;display:flex;gap:18px;align-items:center;background:var(--card);border:3px dashed var(--line);border-radius:22px;padding:18px}
+.dip.open{border:3px solid var(--or);background:color-mix(in srgb,var(--or) 10%,var(--card))}
+.dip img{flex:none;width:96px;height:auto}.dip p{margin:0 0 8px;color:var(--soft)}
+.chk{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-weight:700}.chk li{color:var(--soft)}.chk li.y{color:var(--ok)}
+.dip label{display:block;font-weight:800;margin:6px 0 4px}.dip input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid #14213D;background:var(--bg);color:var(--ink)}
+.main{display:block;width:100%;margin-top:12px;padding:14px;border-radius:14px;border:3px solid #14213D;background:var(--or);color:#14213D;font-weight:900;font-size:17px;min-height:48px}
+.cst{margin:14px 0 0;padding:12px 14px;border-radius:14px;border:2px solid var(--or);background:color-mix(in srgb,var(--or) 10%,transparent);font-size:15px}.cst b{display:block}
+.cst.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+@media(max-width:480px){.dip{flex-direction:column;align-items:flex-start}.dip img{width:72px}}
+iframe{width:100%;height:860px;border:3px solid #14213D;border-radius:18px;background:var(--bg)}
+</style>
+
+<script>
+{
+const CAPS=[
+ {id:'embalaje',n:'Cápsula 1',t:'Embalaje: la caja perfecta',d:'Picking, caja justa, relleno, cinta en H y etiquetas en el ancho.',on:true,min:'1:33'},
+ {id:'contenedor',n:'Cápsula 2',t:'Recepción de contenedor',d:'Separar por talla, doble conteo a ciegas, caja maestra y placas por sets.',on:true,min:'1:51'},
+ {id:'seguridad',n:'Cápsula 3',t:'Orden, limpieza y seguridad',d:'Método 5S, herramientas en su lugar, cero residuos, límites de carga y EPP.',on:true,min:'1:38'},
+ {id:'picking',n:'Cápsula 4',t:'Picking y almacenamiento',d:'Ubicaciones PK y BC, escanear primero la ubicación, FIFO y pedidos exactos.',on:true,min:'1:45'},
+ {id:'conteo',n:'Cápsula 5',t:'Conteo cíclico',d:'Conteo a ciegas, recorrido fijo, unidades y bultos, segundo conteo.',on:true,min:'1:26'}];
+const $=id=>document.getElementById(id);
+const GEN={"contenedor": {"t": "Recepción de contenedor", "steps": [["Separa antes de contar", "Cada caja a su espacio por modelo y talla. Nunca una pila con dos tallas."], ["Primer conteo a ciegas", "Sin ver el packing list, en grupos de 10. Revisa la talla de la etiqueta interior."], ["Segundo conteo de otra persona", "Sin ver el primero. Si no coinciden, tercer conteo con el Jefe de Bodega."], ["Etiqueta la unidad y embala", "Un solo rollo de talla en la mesa. Caja maestra de una talla y cantidad fija."], ["Paletiza, filma y almacena", "Etiquetas hacia afuera, film desde la base, ubicación escaneada primero."]], "rule": ["Regla de oro", "Nada se ingresa al sistema sin una validación cerrada y firmada. Ningún paso empieza si el anterior no está cerrado para esa línea."], "si": ["Pila de una sola talla", "Conteo sin ver el packing list", "Dos personas distintas cuentan", "Placas: pechos y espaldas separados"], "no": ["Contar pilas mezcladas", "Escribir la talla a mano", "La misma persona cuenta y valida", "Ingresar antes de resolver diferencias"]}, "seguridad": {"t": "Orden, limpieza y seguridad", "steps": [["Clasifica y ordena", "Fuera lo que no se usa. Cada cosa en su lugar marcado."], ["Herramientas a su lugar", "Apenas terminas de usarlas, no al final del día."], ["Cero residuos", "Recortes, cinta, film, etiquetas y papel al contenedor al terminar cada tarea."], ["Carga segura", "Rodillas dobladas, espalda recta y carga pegada al cuerpo."], ["EPP y reglas", "Zapatos de seguridad, guantes, no trepar racks, no correr, salidas libres."]], "rule": ["Límites legales de carga", "Hombres: 25 kg. Mujeres y menores de 18: 20 kg. Embarazadas: prohibida la carga manual. Sobre 25 kg, siempre con transpaleta o carro (Código del Trabajo art. 211-H y 211-J; D.S. N°63)."], "si": ["Cortacartones con hoja retraída", "Pasillos y salidas despejados", "Bulto pesado con transpaleta", "Incidente informado el mismo día"], "no": ["Trepar a un rack", "Residuos en el piso o en la mesa", "Herramientas fuera de su lugar", "Levantar solo más de 25 kg"]}, "picking": {"t": "Picking y almacenamiento", "steps": [["Ubicación y luego producto", "Escanea la ubicación, después el producto, e indica si es unidad o bulto."], ["Cada zona con lo suyo", "PK: unidades y cajas abiertas. BC: pallets y cajas cerradas de reserva."], ["FIFO", "Lo que entró primero queda adelante y sale primero."], ["Pedido exacto", "SKU, talla o modelo y cantidad. Recorrido en orden, sin devolverse."], ["Lista solo en el carro", "Marca la línea cuando el producto ya está en el carro."]], "rule": ["Si falta producto", "No se reemplaza por otro ni se busca «por ahí». Se anota el quiebre y se avisa al Jefe de Bodega."], "si": ["Etiqueta mirando al pasillo", "Reposición registrada al momento", "Un pedido por carro, separado", "Pedido en la mesa con su documento"], "no": ["Producto en el piso o en el pasillo", "Dos SKU en una ubicación sin registrar", "Confundir la talla o el modelo", "Contar «al ojo»"]}, "conteo": {"t": "Conteo cíclico", "steps": [["A ciegas", "No mires el stock del sistema. Anota solo lo que cuentas."], ["Recorrido fijo", "Rack de izquierda a derecha y cada nivel de abajo hacia arriba."], ["Ubicación primero", "Escanea la ubicación y después el producto."], ["Unidades o bultos", "Indícalo siempre. En bultos, cuántas unidades trae cada uno. Caja abierta: unidad por unidad."], ["Diferencia = segundo conteo", "Lo hace otro operario. Solo el Jefe de Bodega aprueba el ajuste."]], "rule": ["Nunca «cuadrar» el número", "Se registra lo que se contó, sin corregirlo después. Una diferencia se investiga con un segundo conteo, no se esconde."], "si": ["Conteo a ciegas", "Recorrido fijo por el rack", "Unidades o bultos indicados", "Caja abierta contada unidad por unidad"], "no": ["Mirar el stock antes de contar", "Cuadrar el número para que calce", "Contar mientras se mueve mercadería", "Calcular «por la caja»"]}};
+let seen={};try{seen=JSON.parse(localStorage.getItem('capsulas_visto')||'{}')}catch(e){}
+const mark=(k)=>{const was=seen[k];seen[k]=1;try{localStorage.setItem('capsulas_visto',JSON.stringify(seen))}catch(e){}if(!was)sync()};
+let res={};try{res=JSON.parse(localStorage.getItem('capsulas_resultados')||'{}')}catch(e){}
+let nombre='';try{nombre=localStorage.getItem('capsulas_nombre')||''}catch(e){}
+const saveRes=()=>{try{localStorage.setItem('capsulas_resultados',JSON.stringify(res))}catch(e){}sync()};
+const saveName=n=>{nombre=n;try{localStorage.setItem('capsulas_nombre',n)}catch(e){}sync()};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PASS=85;
+const partsOk=c=>['video','info','afiche'].every(t=>seen[c.id+'-'+t]);
+const capDone=c=>partsOk(c)&&res[c.id]&&res[c.id].pass;
+const hoy=()=>{const d=new Date();return `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`};
+addEventListener('message',e=>{if(e.origin!==location.origin)return;const m=e.data;if(!m||m.t!=='capsula-prueba'||!CAPS.some(c=>c.id===m.cap))return;
+ const prev=res[m.cap];const r={score:+m.score||0,total:+m.total||1,pct:+m.pct||0,pass:!!m.pass,fecha:hoy()};
+ if(!prev||r.pct>=prev.pct||(r.pass&&!prev.pass))res[m.cap]=r;saveRes();
+ if(m.name&&String(m.name).trim()&&!nombre)saveName(String(m.name).trim().slice(0,60));
+ apiSend('prueba',{capsula:m.cap,pct:r.pct,aprobado:r.pass});
+ const b=$('cstat');if(b)b.innerHTML=capStatus(CAPS.find(c=>c.id===m.cap))});
+function capStatus(c){const r=res[c.id];const miss=['video','info','afiche'].filter(t=>!seen[c.id+'-'+t]).map(t=>({video:'el video',info:'lo esencial',afiche:'el afiche'})[t]);
+ if(capDone(c))return `<div class="cst ok"><b>Cápsula completa ✓</b> Prueba aprobada con ${r.pct} %.</div>`;
+ let t='';if(miss.length)t+=`Te falta ver: ${miss.join(', ')}. `;
+ t+=r?(r.pass?`Prueba aprobada con ${r.pct} %.`:`Tu mejor prueba: ${r.pct} %. Se aprueba con ${PASS} % o más: repítela.`):'Te falta aprobar la prueba.';
+ return `<div class="cst"><b>Para completar esta cápsula</b> ${t}</div>`}
+const BOXART=`<svg viewBox="0 0 440 330" role="img" aria-label="Caja realista: etiqueta maestra arriba a la izquierda y de bulto arriba a la derecha, en la cara del ancho"><defs><linearGradient id="bf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C99A62"/><stop offset="1" stop-color="#B9864C"/></linearGradient><linearGradient id="bs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A9773F"/><stop offset="1" stop-color="#94672F"/></linearGradient></defs><ellipse cx="220" cy="292" rx="200" ry="16" fill="#000" opacity=".12"/><polygon points="30,100 200,30 410,30 240,100" fill="#D8AC72" stroke="#5C3D1C" stroke-width="3" stroke-linejoin="round"/><polygon points="122,100 292,30 318,30 148,100" fill="#E9D9A3"/><polygon points="240,100 410,30 410,210 240,280" fill="url(#bs)" stroke="#5C3D1C" stroke-width="3" stroke-linejoin="round"/><rect x="30" y="100" width="210" height="180" fill="url(#bf)" stroke="#5C3D1C" stroke-width="3"/><rect x="122" y="100" width="26" height="28" fill="#E9D9A3"/><rect x="38" y="112" width="96" height="74" rx="4" fill="#fff" stroke="#BDBDBD" stroke-width="2"/><rect x="38" y="112" width="96" height="17" rx="4" fill="#F28C28"/><text x="86" y="125" text-anchor="middle" font-family="Inter" font-weight="900" font-size="11" fill="#14213D">YAGAN</text><text x="46" y="146" font-family="Inter" font-weight="900" font-size="12" fill="#14213D">MAESTRA</text><rect x="46" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="51" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="56" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="61" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="66" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="71" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="76" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="81" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="86" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="91" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="96" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="101" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="106" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="111" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="116" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="121" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="136" y="112" width="96" height="74" rx="4" fill="#fff" stroke="#BDBDBD" stroke-width="2"/><rect x="136" y="112" width="96" height="17" rx="4" fill="#F28C28"/><text x="184" y="125" text-anchor="middle" font-family="Inter" font-weight="900" font-size="11" fill="#14213D">YAGAN</text><text x="144" y="146" font-family="Inter" font-weight="900" font-size="12" fill="#14213D">BULTO 1/2</text><rect x="144" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="149" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="154" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="159" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="164" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="169" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="174" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="179" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="184" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="189" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="194" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="199" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="204" y="162" width="3" height="18" fill="#1C1C1C"/><rect x="209" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="214" y="162" width="2" height="18" fill="#1C1C1C"/><rect x="219" y="162" width="3" height="18" fill="#1C1C1C"/><path d="M30,306 h210 M30,298 v16 M240,298 v16" stroke="#14213D" stroke-width="3"/><text x="135" y="326" text-anchor="middle" font-family="Inter" font-weight="900" font-size="14" fill="#14213D">ANCHO · 40 cm</text><text x="338" y="272" text-anchor="middle" font-family="Inter" font-weight="900" font-size="14" fill="#5A6070" transform="rotate(-22 338 272)">LARGO · 60 cm</text><circle cx="325" cy="150" r="20" fill="#C0392B" stroke="#fff" stroke-width="3"/><path d="M316,141 l18,18 M334,141 l-18,18" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`;
+const HERO=`<svg viewBox="0 0 420 320" aria-hidden="true"><rect x="0" y="230" width="420" height="90" rx="20" fill="#24406E" opacity=".9"/>${[20,120,220,320].map(x=>`<rect x="${x}" y="20" width="12" height="230" fill="#2A5FD0"/>`).join('')}<rect x="20" y="95" width="312" height="10" fill="#F08A1C"/><rect x="20" y="170" width="312" height="10" fill="#F08A1C"/>${[[36,40],[136,40],[236,55],[36,115],[236,115],[136,190],[236,190]].map(([x,y])=>`<rect x="${x}" y="${y}" width="74" height="${95-(y%75)}" fill="#C8935A" stroke="#14213D" stroke-width="3"/>`).join('')}
+<g transform="translate(330,300) scale(.34)"><rect x="-78" y="-300" width="62" height="300" rx="20" fill="#2B3A5C" stroke="#14213D" stroke-width="8"/><rect x="16" y="-300" width="62" height="300" rx="20" fill="#2B3A5C" stroke="#14213D" stroke-width="8"/><rect x="-110" y="-560" width="220" height="290" rx="60" fill="#6FA8DC" stroke="#14213D" stroke-width="8"/><path d="M-104,-520 q0,-40 40,-40 h40 v290 h-80 z M104,-520 q0,-40 -40,-40 h-40 v290 h80 z" fill="#F28C28" stroke="#14213D" stroke-width="8"/><rect x="-104" y="-400" width="80" height="22" fill="#E6E6E6"/><rect x="24" y="-400" width="80" height="22" fill="#E6E6E6"/><path d="M100,-520 q80,-40 90,-190" fill="none" stroke="#14213D" stroke-width="54" stroke-linecap="round"/><path d="M100,-520 q80,-40 90,-190" fill="none" stroke="#6FA8DC" stroke-width="40" stroke-linecap="round"/><circle cx="190" cy="-722" r="32" fill="#E8B48A" stroke="#14213D" stroke-width="8"/><path d="M-100,-520 q-60,60 -50,220" fill="none" stroke="#14213D" stroke-width="54" stroke-linecap="round"/><path d="M-100,-520 q-60,60 -50,220" fill="none" stroke="#6FA8DC" stroke-width="40" stroke-linecap="round"/><circle cx="0" cy="-690" r="100" fill="#E8B48A" stroke="#14213D" stroke-width="8"/><path d="M-104,-700 q0,-108 104,-108 q104,0 104,108 z" fill="#F2C14E" stroke="#14213D" stroke-width="8"/><path d="M-124,-706 h248 v18 h-248 z" fill="#F2C14E" stroke="#14213D" stroke-width="8"/><circle cx="-36" cy="-672" r="12" fill="#14213D"/><circle cx="36" cy="-672" r="12" fill="#14213D"/><path d="M-40,-630 q40,34 80,0" fill="none" stroke="#14213D" stroke-width="9" stroke-linecap="round"/></g></svg>`;
+function home(){
+ $('back').hidden=true;
+ const on=CAPS.filter(c=>c.on),off=CAPS.filter(c=>!c.on);
+ const card=c=>c.on?`<a class="cap" href="#${c.id}"><span class="num">${c.n.toUpperCase()}</span><h2>${c.t}</h2><p>${c.d}</p><div class="tags"><span${seen[c.id+'-video']?' class="done"':''}>Video ${c.min}${seen[c.id+'-video']?' ✓':''}</span><span${seen[c.id+'-info']?' class="done"':''}>Lo esencial${seen[c.id+'-info']?' ✓':''}</span><span${seen[c.id+'-afiche']?' class="done"':''}>Afiche${seen[c.id+'-afiche']?' ✓':''}</span><span${res[c.id]&&res[c.id].pass?' class="done"':''}>Prueba${res[c.id]&&res[c.id].pass?' ✓ '+res[c.id].pct+' %':''}</span></div></a>`
+  :`<div class="cap off"><span class="num">${c.n.toUpperCase()}</span><h2>${c.t}</h2><p>${c.d}</p><div class="tags"><span class="soon">Próximamente</span></div></div>`;
+ const ndone=CAPS.filter(capDone).length,all=ndone===CAPS.length;
+ $('app').innerHTML=`<section class="hero"><div><h1>Aprende cómo trabajamos en el CD</h1><p>Cada cápsula tiene un video corto, lo esencial para recordar, el afiche y una prueba. Puedes verlas desde tu celular, las veces que quieras.</p></div><div class="pic">${HERO}</div></section>
+ <section class="welcome"><div class="wtxt"><p class="sec" style="margin:0 0 6px">Empieza aquí</p><h2>Bienvenida de Yaguín</h2><p>Yaguín te explica cómo funcionan las cápsulas y qué necesitas para recibir tu diploma.${seen.bienvenida?' <b class="okt">Visto ✓</b>':''}</p></div><video id="wv" controls playsinline preload="metadata" poster="videos/bienvenida.jpg" src="videos/bienvenida.mp4"></video></section>
+ <section class="prog"><div class="ph"><h2>Tu avance</h2><b>${ndone} de ${CAPS.length} cápsulas completas</b></div><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${CAPS.length}" aria-valuenow="${ndone}"><i style="width:${ndone/CAPS.length*100}%"></i></div>
+ <p class="note" style="margin-top:8px">Una cápsula queda completa cuando ves el video, lo esencial y el afiche, y apruebas la prueba con ${PASS} % o más.</p></section>
+ <p class="sec">Disponibles</p><div class="grid">${on.map(card).join('')}</div>${off.length?`<p class="sec">En preparación</p><div class="grid">${off.map(card).join('')}</div>`:''}
+ <section class="panel" id="panel" hidden></section>
+ <section class="dip ${all?'open':''}"><img src="img/yaguin.png" alt="" width="120" height="258"><div class="dtx"><p class="sec" style="margin:0 0 6px">Reconocimiento</p><h2>Diploma Cápsulas CD Yagan</h2>
+ ${all?`<p>¡Completaste todas las cápsulas! Escribe tu nombre como quieres que aparezca y descarga tu diploma en PDF.</p><label for="dn">Nombre y apellido</label><input id="dn" autocomplete="name" maxlength="60" value="${esc(nombre)}" placeholder="Nombre y apellido"><button class="main" id="dpdf" hidden>Descargar diploma (PDF)</button><p class="note" id="dmsg"></p>`
+ :`<p>Se entrega al completar las ${CAPS.length} cápsulas y aprobar todas sus pruebas. Es obligatorio.</p><ul class="chk">${CAPS.map(c=>`<li class="${capDone(c)?'y':''}">${capDone(c)?'✓':'○'} ${esc(c.t)}</li>`).join('')}</ul>`}</div></section>`;
+ const wv=$('wv');if(wv)wv.addEventListener('play',()=>mark('bienvenida'),{once:true});
+ panel();
+ if(all)setupDiploma()}
+function capsule(id,tab){
+ const c=CAPS.find(x=>x.id===id&&x.on);if(!c)return home();
+ $('back').hidden=false;tab=tab||'video';mark(id+'-'+tab);
+ const T={video:`<video controls playsinline preload="metadata" src="videos/embalaje.mp4"></video><p class="note">Video con la voz de Yaguín y textos en pantalla. Míralo completo antes de la prueba.</p>`,
+ info:`<ol class="steps">${[
+  ['Saca exactamente lo que dice el pedido','En el picking revisa SKU, talla y cantidad antes de sacar el producto.'],
+  ['Elige la caja justa','La más pequeña donde quepa sin aplastar. Mucho aire = el producto se mueve.'],
+  ['Lo pesado abajo y relleno','Lo liviano arriba y papel en los huecos: nada se mueve.'],
+  ['Cinta en H, bien enhuinchada','Al centro y en cada borde. Estirada, sin arrugas ni puntas sueltas.'],
+  ['Etiquetas en el ancho','En la cara del lado corto: maestra arriba a la izquierda, bulto arriba a la derecha. Nunca en el largo.']].map((s,i)=>`<li><b class="n">${i+1}</b><div><h3>${s[0]}</h3><p>${s[1]}</p></div></li>`).join('')}</ol>
+  <div class="rule">${BOXART}<div><span class="ob">OBLIGATORIO</span><h3 style="margin:8px 0 4px;font-size:20px">Etiquetas en el ancho de la caja</h3><p style="margin:0;color:var(--soft)">Van en la cara del ancho (lado corto), nunca en la del largo. La maestra en la esquina superior izquierda y la de bulto en la esquina superior derecha. Así quedan a la vista en el rack, en el pallet y en el despacho.</p></div></div>
+  <div class="two"><div class="yes"><h3>Así sí</h3><ul><li>Caja limpia, sin manchas ni roturas</li><li>Solo etiquetas de Yagan</li><li>Firme, cuadrada y bien cerrada</li><li>Datos escritos en la etiqueta</li></ul></div>
+  <div class="no"><h3>Así no</h3><ul><li>Caja rayada con plumón</li><li>Etiquetas del proveedor u otra empresa</li><li>Etiqueta blanca tapando otra</li><li>Cinta arrugada, suelta o de más</li></ul></div></div>`,
+ afiche:`<a class="poster" href="afiche/embalaje.png" target="_blank" rel="noopener"><img src="afiche/embalaje.png" alt="Afiche La caja perfecta: los 5 pasos de embalaje, así sí y así no" loading="lazy"></a><div class="dl"><button class="btn" id="dlpdf" hidden>Descargar afiche (PDF A4)</button><a class="btn ghost" href="https://claude.ai/artifact/5d9Ba5bLq1REkbpkw3U9m3" target="_blank" rel="noopener">Ver presentación completa</a></div><p class="note">Es el mismo afiche que está pegado en la mesa de embalaje. Tócalo para verlo en grande.</p>`,
+ prueba:`<iframe src="prueba/embalaje.html" title="Prueba de embalaje"></iframe>`};
+ const g=GEN[id];if(g){
+  T.video=`<video controls playsinline preload="metadata" src="videos/${id}.mp4"></video><p class="note">Video con la voz de Yaguín y textos en pantalla. Míralo completo antes de la prueba.</p>`;
+  T.info=`<ol class="steps">${g.steps.map((x,i)=>`<li><b class="n">${i+1}</b><div><h3>${x[0]}</h3><p>${x[1]}</p></div></li>`).join('')}</ol>
+  <div class="rule" style="grid-template-columns:1fr"><div><span class="ob">OBLIGATORIO</span><h3 style="margin:8px 0 4px;font-size:20px">${g.rule[0]}</h3><p style="margin:0;color:var(--soft)">${g.rule[1]}</p></div></div>
+  <div class="two"><div class="yes"><h3>Así sí</h3><ul>${g.si.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="no"><h3>Así no</h3><ul>${g.no.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
+  T.afiche=T.afiche.replaceAll('afiche/embalaje.png',`afiche/${id}.png`).replace(/alt="[^"]*"/,`alt="Afiche ${g.t}: los 5 pasos, así sí y así no"`);
+  T.prueba=`<iframe src="prueba/${id}.html" title="Prueba de ${g.t}"></iframe>`}
+ $('app').innerHTML=`<div class="ctop"><span style="font-weight:900;color:var(--or);font-size:14px;letter-spacing:.08em">${c.n.toUpperCase()}</span><h1>${c.t}</h1><p>${c.d}</p></div>
+ <div id="cstat">${capStatus(c)}</div><div class="tabs" role="group" aria-label="Contenido de la cápsula">${[['video','1. Video'],['info','2. Lo esencial'],['afiche','3. Afiche'],['prueba','4. Prueba']].map(([k,l])=>`<button data-t="${k}" aria-pressed="${k===tab}">${l}</button>`).join('')}</div><div>${T[tab]}</div>`;
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>capsule(id,b.dataset.t));
+ const dlb=$('dlpdf');if(dlb){getDL().then(dl=>{if(!dl)return;dlb.hidden=false;dlb.onclick=async()=>{dlb.disabled=true;try{const r=await fetch(id==='embalaje'?'afiche/Afiche_Embalaje.pdf':`afiche/Afiche_${id}.pdf`);const blob=await r.blob();await dl.save({filename:`Afiche_${id==='embalaje'?'Embalaje':GEN[id].t.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/g,'_')}_Yagan.pdf`,data:blob})}catch(e){}finally{dlb.disabled=false}}}).catch(()=>{})}window.scrollTo(0,0)}
+function diplomaCanvas(name){const W=3508,H=2480,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+ g.fillStyle='#FFFDF8';g.fillRect(0,0,W,H);g.fillStyle='#14213D';g.fillRect(0,0,W,70);g.fillRect(0,H-70,W,70);
+ g.lineWidth=18;g.strokeStyle='#14213D';g.strokeRect(150,150,W-300,H-300);g.lineWidth=8;g.strokeStyle='#F28C28';g.strokeRect(195,195,W-390,H-390);
+ const T=(t,x,y,size,w,col,al)=>{g.font=`${w} ${size}px Inter, Arial, sans-serif`;g.fillStyle=col||'#14213D';g.textAlign=al||'center';g.fillText(t,x,y)};
+ const fit=(t,max,size,w)=>{let z=size;g.font=`${w} ${z}px Inter, Arial, sans-serif`;while(g.measureText(t).width>max&&z>60){z-=4;g.font=`${w} ${z}px Inter, Arial, sans-serif`}return z};
+ const cx=W/2+150;
+ g.font='900 64px Inter, Arial, sans-serif';T('CENTRO DE DISTRIBUCIÓN YAGAN',cx,430,64,900,'#A84F0A');
+ T('Diploma de reconocimiento',cx,640,170,900);
+ T('Se otorga a',cx,820,72,600,'#4A5568');
+ const nz=fit(name,2300,190,900);T(name,cx,1060,nz,900);
+ g.fillStyle='#F28C28';g.fillRect(cx-1150,1110,2300,10);
+ T('por completar las 5 Cápsulas de capacitación del CD y aprobar todas sus pruebas:',cx,1260,62,600,'#4A5568');
+ const list=CAPS.map(c=>`${c.t}${res[c.id]?` (${res[c.id].pct} %)`:''}`);
+ list.forEach((t,i)=>{const col=i%2,row=Math.floor(i/2);const x=col?cx+80:cx-1150,y=1400+row*100;g.fillStyle='#2F7D4F';g.beginPath();g.arc(x+24,y-20,24,0,7);g.fill();T('✓',x+24,y-4,40,900,'#FFFFFF');T(t,x+70,y,56,700,'#14213D','left')});
+ T(`Santiago, ${hoy()}`,cx,1830,60,600,'#4A5568');
+ g.fillStyle='#14213D';g.fillRect(cx-1150,2050,900,5);g.fillRect(cx+250,2050,900,5);
+ T(name,cx-700,2130,fit(name,880,56,800),800);T('Operario',cx-700,2200,48,600,'#4A5568');
+ T('Claudio Basaure',cx+700,2130,56,800);T('Jefe de Logística · CD Yagan',cx+700,2200,48,600,'#4A5568');
+ return cv}
+function pdfFromJpeg(jpeg,w,h){const enc=new TextEncoder();const parts=[];let len=0;const off=[];const push=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);len+=u.length};
+ const PW=842,PH=595;push('%PDF-1.4\n');
+ const obj=(n,body)=>{off[n]=len;push(`${n} 0 obj\n`);body();push('\nendobj\n')};
+ obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));obj(2,()=>push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+ obj(3,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+ obj(4,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);push(jpeg);push('\nendstream')});
+ const cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;obj(5,()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+ const x=len;push(`xref\n0 6\n0000000000 65535 f \n${[1,2,3,4,5].map(n=>String(off[n]).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+ const out=new Uint8Array(len);let p=0;for(const u of parts){out.set(u,p);p+=u.length}return out}
+async function makeDiploma(name){await document.fonts.ready;const cv=diplomaCanvas(name);const g=cv.getContext('2d');
+ const im=new Image();im.src='img/yaguin.png';try{await im.decode();g.drawImage(im,330,560,430,925)}catch(e){}
+ const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));const jpeg=new Uint8Array(await blob.arrayBuffer());return pdfFromJpeg(jpeg,cv.width,cv.height)}
+window.__makeDiploma=makeDiploma;
+function setupDiploma(){const btn=$('dpdf'),inp=$('dn'),msg=$('dmsg');if(!btn)return;
+ inp.addEventListener('input',()=>saveName(inp.value.trim().slice(0,60)));
+ getDL().then(dl=>{if(!dl){msg.textContent='La descarga se activa al abrir el portal desde Claude.';return}btn.hidden=false;
+ btn.onclick=async()=>{const n=inp.value.trim();if(n.length<3){msg.textContent='Escribe tu nombre y apellido.';inp.focus();return}
+  btn.disabled=true;msg.textContent='Preparando tu diploma…';
+  try{const pdf=await makeDiploma(n);await dl.save({filename:`Diploma_Capsulas_CD_Yagan_${n.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/g,'_')}.pdf`,data:new Blob([pdf])});dipF=hoy();try{localStorage.setItem('capsulas_diploma',dipF)}catch(e){}saveName(n);apiSend('diploma');msg.textContent='¡Listo! Guarda tu diploma y muéstraselo a tu jefe.'}
+  catch(e){msg.textContent=e&&e.code==='declined'?'Descarga cancelada.':e&&e.code==='host_unavailable'?'Esta app no puede guardar archivos: abre el portal en el navegador.':'No se pudo descargar. Inténtalo de nuevo.'}
+  finally{btn.disabled=false}}}).catch(()=>{msg.textContent='La descarga no está disponible aquí.'})}
+// ---- descargas: en Claude usa su permiso de descarga; en la página propia, descarga normal del navegador ----
+const anchorDL={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
+function getDL(){return window.claude&&claude.use?claude.use('downloads').then(d=>d||null).catch(()=>null):Promise.resolve(anchorDL)}
+// ---- registro en la planilla de Google (página propia) ----
+const API='';
+let DEV='';try{DEV=localStorage.getItem('capsulas_dispositivo')||'';if(!DEV){DEV=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));localStorage.setItem('capsulas_dispositivo',DEV)}}catch(e){DEV='sin-id'}
+function estadoCap(c){const r=res[c.id];const n=['video','info','afiche'].filter(t=>seen[c.id+'-'+t]).length;if(capDone(c))return '✓ '+r.pct+' %';if(r)return r.pct+' %'+(n<3?' ('+n+'/3)':'');return n?n+'/3':'—'}
+let atmr=null;
+function apiSend(ev,extra){if(!API)return;const body=JSON.stringify(Object.assign({evento:ev,dispositivo:DEV,nombre:nombre||'',estado:Object.fromEntries(CAPS.map(c=>[c.id,estadoCap(c)])),completas:CAPS.filter(capDone).length,diploma:dipF||''},extra||{}));
+ try{fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body,keepalive:true}).catch(()=>{})}catch(e){}}
+// ---- registro central (base del portal) ----
+let DB=null,REF=null,ready=false,tmr=null,busy=false,again=false,dipF='';try{dipF=localStorage.getItem('capsulas_diploma')||''}catch(e){}
+function sync(){if(API){clearTimeout(atmr);atmr=setTimeout(()=>apiSend('avance'),2500)}if(!REF||!ready)return;clearTimeout(tmr);tmr=setTimeout(push,1200)}
+async function push(){if(busy){again=true;return}busy=true;
+ try{await REF.set({nombre:nombre||'',visto:seen,resultados:res,completas:CAPS.filter(capDone).length,diploma:dipF,actualizado:Date.now()})}catch(e){}
+ busy=false;if(again){again=false;push()}}
+function mergeRemote(d){if(!d)return;let ch=false;
+ for(const k in (d.visto||{}))if(!seen[k]){seen[k]=1;ch=true}
+ for(const k in (d.resultados||{})){const r=d.resultados[k],l=res[k];if(r&&(!l||r.pct>l.pct||(r.pass&&!l.pass))){res[k]=r;ch=true}}
+ if(!nombre&&d.nombre){nombre=String(d.nombre);ch=true}if(!dipF&&d.diploma){dipF=String(d.diploma)}
+ try{localStorage.setItem('capsulas_visto',JSON.stringify(seen));localStorage.setItem('capsulas_resultados',JSON.stringify(res));if(nombre)localStorage.setItem('capsulas_nombre',nombre)}catch(e){}
+ return ch}
+(window.claude&&claude.use?Promise.all([claude.use('db'),claude.use('user')]):Promise.resolve([null,null])).then(async([db,user])=>{
+ if(!db||!user)return;let uid;try{uid=await user.id()}catch(e){return}if(!uid)return;DB=db;REF=db.doc('avance/'+uid);
+ try{const sn=await REF.get();if(sn.exists){if(mergeRemote(sn.data()))route()}
+  ready=true;if(!sn.exists&&!(sn.metadata&&sn.metadata.fromCache)&&(Object.keys(seen).length||Object.keys(res).length))push();else if(sn.exists)sync()}catch(e){ready=false}
+ if(!location.hash.slice(1)||location.hash==='#inicio')panel()}).catch(()=>{});
+async function panel(){const box=$('panel');if(!DB||!box)return;let docs;
+ try{const q=await DB.collection('avance').get();docs=q.docs.map(d=>d.data())}catch(e){box.hidden=true;return}
+ if(!docs.length){box.hidden=false;box.innerHTML='<h2>Avance del equipo</h2><p class="note">Todavía nadie ha registrado avance. Aparecerán aquí a medida que los operarios entren al portal.</p>';return}
+ docs.sort((a,b)=>(b.completas||0)-(a.completas||0)||String(a.nombre||'').localeCompare(String(b.nombre||'')));
+ const cell=(d,c)=>{const r=(d.resultados||{})[c.id];const parts=['video','info','afiche'].filter(t=>(d.visto||{})[c.id+'-'+t]).length;
+  if(r&&r.pass&&parts===3)return `<td class="ok">✓ ${esc(r.pct)} %</td>`;if(r)return `<td class="${r.pass?'mid':'bad'}">${esc(r.pct)} %</td>`;return `<td class="mut">${parts?parts+'/3':'—'}</td>`};
+ const fd=t=>{if(!t)return'—';const d=new Date(+t);return `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}`};
+ box.hidden=false;box.innerHTML=`<h2>Avance del equipo</h2><p class="note">Solo tú ves este cuadro. ✓ = cápsula completa · % = mejor prueba · 2/3 = partes vistas sin prueba.</p>
+ <div class="scroll"><table><thead><tr><th class="name">Operario</th>${CAPS.map((c,i)=>`<th title="${esc(c.t)}">C${i+1}</th>`).join('')}<th>Listas</th><th>Diploma</th><th>Último</th></tr></thead>
+ <tbody>${docs.map(d=>`<tr><td class="name">${esc(d.nombre||'Sin nombre')}</td>${CAPS.map(c=>cell(d,c)).join('')}<td><b>${esc(d.completas||0)}/${CAPS.length}</b></td><td>${d.diploma?'✓ '+esc(d.diploma):'—'}</td><td>${fd(d.actualizado)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="note">C1 Embalaje · C2 Recepción de contenedor · C3 Orden y seguridad · C4 Picking · C5 Conteo cíclico</p>`}
+function route(){const h=location.hash.slice(1);h&&h!=='inicio'?capsule(h):home()}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>

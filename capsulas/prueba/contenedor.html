@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba: Recepción de contenedor</title>
+<meta name="claude:search" content="Prueba de capacitación para celular de las Cápsulas CD Yagan. El operario escribe su nombre, responde afirmaciones de verdadero o falso, ordena los pasos del procedimiento y elige la respuesta correcta. Al final ve su puntaje y puede enviarlo por WhatsApp.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6F4EE,#0F1A30);--card:light-dark(#FFFDF8,#18264A);--ink:light-dark(#14213D,#F1EEE6);--soft:light-dark(#4A5568,#BFC9DA);--line:light-dark(#DDD8CC,#2C3B63);--or:#F28C28;--ok:light-dark(#2F7D4F,#5BC287);--bad:light-dark(#B3261E,#F0776F)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border-radius:14px;min-height:52px;padding:12px 18px;border:3px solid #14213D;background:var(--card);color:var(--ink);font-weight:800}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+.main{background:var(--or);color:#14213D;box-shadow:4px 4px 0 #14213D}
+h1,h2{line-height:1.08;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#14213D;color:#F6F4EE;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header b{font-weight:900;letter-spacing:.02em}
+header span{font-weight:800;background:var(--or);color:#14213D;border-radius:30px;padding:4px 14px;white-space:nowrap}
+.prog{height:8px;background:#2C3B63}.prog i{display:block;height:100%;background:var(--or);transition:width .3s}
+main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+.card{background:var(--card);border:3px solid #14213D;border-radius:20px;padding:18px;box-shadow:5px 5px 0 #14213D}
+.art{background:#EFE9DC;border-radius:14px;display:block;width:100%;height:auto}
+.q{font-size:22px;font-weight:800;margin:16px 0 12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.yes{border-color:#2F7D4F;color:#2F7D4F;background:#E5F4E4}.no{border-color:#B3261E;color:#B3261E;background:#FBEBEB}
+.fb{margin-top:14px;padding:14px;border-radius:14px;font-weight:600}
+.fb.good{background:color-mix(in srgb,var(--ok) 18%,transparent);border:2px solid var(--ok)}
+.fb.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent);border:2px solid var(--bad)}
+.fb strong{display:block;font-size:19px;margin-bottom:4px}
+.steps{display:grid;gap:10px;margin:12px 0}
+.steps button{text-align:start;display:flex;gap:12px;align-items:center}
+.steps button[disabled]{opacity:.45;cursor:default}
+.slot{display:flex;gap:12px;align-items:center;padding:10px 12px;border:2px dashed var(--line);border-radius:12px;min-height:52px;font-weight:600}
+.slot b{flex:none;width:32px;height:32px;border-radius:50%;background:#14213D;color:#F6F4EE;display:grid;place-items:center;font-size:15px}
+.slot.r{border:2px solid var(--ok)}.slot.x{border:2px solid var(--bad)}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.opts button{padding:6px;display:grid;gap:4px;font-size:15px}
+.opts button.pick-ok{border-color:#2F7D4F;background:#E5F4E4;color:#14213D}.opts button.pick-bad{border-color:#B3261E;background:#FBEBEB;color:#14213D}
+input{font:inherit;font-size:18px;width:100%;padding:14px;border-radius:12px;border:3px solid #14213D;background:var(--card);color:var(--ink);margin:6px 0 16px}
+.big{font-size:64px;font-weight:900;line-height:1}
+.muted{color:var(--soft)}
+.cert{text-align:center}
+.cert .seal{display:inline-block;padding:8px 18px;border-radius:30px;font-weight:900;margin:10px 0}
+.acts{display:grid;gap:10px;margin-top:16px}
+.acts a{display:block;text-align:center;padding:14px;border-radius:14px;background:#25D366;color:#0B3B1E;font-weight:800;text-decoration:none;border:3px solid #14213D}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+</style>
+<style>
+.stmt{font-size:24px;font-weight:800;line-height:1.3;background:#EFE9DC;color:#14213D;border-radius:14px;padding:22px 18px;margin:0}
+.mopts{display:grid;gap:10px;margin-top:6px}.mopts button{text-align:start}
+.mopts button.pick-ok{border-color:#2F7D4F;background:#E5F4E4;color:#14213D}.mopts button.pick-bad{border-color:#B3261E;background:#FBEBEB;color:#14213D}
+.yag{display:block;height:170px;margin:4px auto 0}
+</style>
+<header><b>PRUEBA RECEPCIÓN</b><span id="pts">0 pts</span></header>
+<div class="prog"><i id="bar" style="width:0%"></i></div>
+<main id="app"></main>
+<script>
+{
+const Q={"cap": "contenedor", "title": "Recepción de contenedor", "tf": [["Se puede contar una pila que tiene tallas M y L juntas.", false, "Nunca se cuenta una pila con más de una talla: primero se separa."], ["El contador puede mirar el packing list mientras cuenta.", false, "El primer conteo es a ciegas: el packing list no se entrega a los contadores."], ["El segundo conteo lo hace otra persona, sin ver el primer conteo.", true, "Así se detectan los errores: dos personas distintas y conteos independientes."], ["Si sobran 7 polares, van en una caja saldo marcada con su cantidad real.", true, "Las cajas llevan cantidad fija y lo que sobra va en una sola caja saldo."], ["Las placas anticorte se embalan en cajas de 10.", false, "Por su peso, las placas van sueltas y apiladas en pallet, sin caja."], ["Una línea se puede ingresar al sistema aunque los conteos no coincidan.", false, "Solo se ingresan líneas validadas y firmadas."]], "order": ["Separar por modelo y talla", "Contar a ciegas", "Validar con un segundo conteo", "Etiquetar la unidad", "Embalar en caja maestra"], "shuffle": [2, 4, 0, 3, 1], "mcq": [["Hay 120 pechos y 118 espaldas. ¿Cuántos sets completos hay?", ["120", "118", "238"], 1, "Un set es un pecho más una espalda: manda el menor número, 118."], ["El primer y el segundo conteo no coinciden. ¿Qué haces?", ["Saco el promedio", "Tercer conteo con el jefe", "Uso el packing list"], 1, "Se hace un tercer conteo con el Jefe de Bodega presente y se registra la diferencia."], ["¿Dónde va la etiqueta maestra de la caja?", ["Ancho, arriba a la izquierda", "Largo, al centro", "En la tapa"], 0, "En la cara del ancho, esquina superior izquierda. La de bulto, arriba a la derecha."]], "orderQ": "Toca los pasos de la recepción en el orden correcto"};
+const CAP=Q.cap,TF=Q.tf,STEPS=Q.order,MCQ=Q.mcq,shuffled=Q.shuffle;
+const TOTAL=TF.length+STEPS.length+MCQ.length;
+const hot=window.claude?.hot;
+let st={view:'start',name:'',i:0,score:0,ans:null,order:[],mq:0,mans:null};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function done(){return st.view==='start'?0:st.view==='q'?st.i:st.view==='order'?TF.length:st.view==='mcq'?TF.length+STEPS.length+st.mq:TOTAL}
+function fb(good,why,title){return `<div class="fb ${good?'good':'wrong'}" role="status"><strong>${title||(good?'¡Correcto!':'Incorrecto')}</strong>${why}</div><button class="main" id="nx" style="width:100%;margin-top:14px">Siguiente</button>`}
+function render(){
+  $('pts').textContent=st.score+' pts';$('bar').style.width=(done()/TOTAL*100)+'%';
+  const a=$('app');
+  if(st.view==='start'){a.innerHTML=`<div class="card"><h1 style="font-size:32px">${Q.title}</h1><p class="muted">Responde ${TOTAL} desafíos. Se aprueba con 85 % o más. Al final verás tu puntaje y podrás enviárselo a tu jefe.</p><img class="yag" src="../img/yaguin.png" alt="Yaguín"><label for="nm" style="display:block;margin-top:14px;font-weight:800">Tu nombre</label><input id="nm" autocomplete="name" placeholder="Nombre y apellido" value="${esc(st.name)}"><button class="main" id="go" style="width:100%">Comenzar</button></div>`;
+    $('go').onclick=()=>{const n=$('nm').value.trim();if(!n){$('nm').focus();$('nm').style.borderColor='var(--bad)';return}st.name=n;st.view='q';render()};return}
+  if(st.view==='q'){const c=TF[st.i];a.innerHTML=`<p class="muted" style="margin:0 0 8px">Desafío ${st.i+1} de ${TOTAL} · ¿Verdadero o falso?</p><div class="card"><p class="stmt">${c[0]}</p><p class="q">¿Esto es correcto?</p>${st.ans===null?`<div class="row"><button class="yes" id="y">Verdadero</button><button class="no" id="n">Falso</button></div>`:fb(st.ans===c[1],c[2])}</div>`;
+    if(st.ans===null){$('y').onclick=()=>answer(true);$('n').onclick=()=>answer(false)}else $('nx').onclick=next;return}
+  if(st.view==='order'){const fin=st.order.length===STEPS.length;let right=0;
+    const slots=STEPS.map((_,k)=>{const v=st.order[k];const r=fin&&v===k;if(r)right++;return `<div class="slot ${fin?(r?'r':'x'):''}"><b>${k+1}</b>${v===undefined?'<span class="muted">…</span>':esc(STEPS[v])}</div>`}).join('');
+    a.innerHTML=`<p class="muted" style="margin:0 0 8px">Desafíos ${TF.length+1} a ${TF.length+STEPS.length} · Ordena los pasos</p><div class="card"><p class="q" style="margin-top:0">${Q.orderQ}</p>${slots}${fin?fb(right===STEPS.length,`Acertaste ${right} de ${STEPS.length}. El orden es: ${STEPS.map((s,k)=>(k+1)+'. '+s).join(' · ')}.`,right===STEPS.length?null:`${right} de ${STEPS.length} en su lugar`):`<div class="steps">${shuffled.map(k=>`<button data-k="${k}" ${st.order.includes(k)?'disabled':''}>${esc(STEPS[k])}</button>`).join('')}</div>${st.order.length?'<button id="undo" style="width:100%">Deshacer el último</button>':''}`}</div>`;
+    if(fin)$('nx').onclick=next;else{a.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{st.order.push(+b.dataset.k);if(st.order.length===STEPS.length)st.score+=st.order.filter((v,k)=>v===k).length;render()});const u=$('undo');if(u)u.onclick=()=>{st.order.pop();render()}}return}
+  if(st.view==='mcq'){const m=MCQ[st.mq];a.innerHTML=`<p class="muted" style="margin:0 0 8px">Desafío ${TF.length+STEPS.length+st.mq+1} de ${TOTAL}</p><div class="card"><p class="q" style="margin-top:0">${m[0]}</p><div class="mopts">${m[1].map((l,k)=>`<button data-o="${k}" class="${st.mans===null?'':k===m[2]?'pick-ok':k===st.mans?'pick-bad':''}" ${st.mans===null?'':'disabled'}>${l}</button>`).join('')}</div>${st.mans===null?'':fb(st.mans===m[2],m[3])}</div>`;
+    if(st.mans===null)a.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{st.mans=+b.dataset.o;if(st.mans===m[2])st.score++;render()});else $('nx').onclick=next;return}
+  const pct=Math.round(st.score/TOTAL*100),pass=pct>=85;
+  const d=new Date(),fecha=`${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;
+  try{if(window.parent!==window)parent.postMessage({t:'capsula-prueba',cap:CAP,name:st.name,score:st.score,total:TOTAL,pct,pass},location.origin)}catch(e){}
+  const msg=`Prueba ${Q.title} (Cápsulas CD Yagan): ${st.name} obtuvo ${st.score} de ${TOTAL} puntos (${pct} %) el ${fecha}. ${pass?'Aprobado':'Debe repetir'}.`;
+  a.innerHTML=`<div class="card cert"><p class="muted" style="margin:0">Resultado de</p><h2 style="font-size:28px;margin:4px 0 14px">${esc(st.name)}</h2><div class="big">${st.score}<span style="font-size:30px"> / ${TOTAL}</span></div><div class="seal" style="background:${pass?'#E5F4E4':'#FBEBEB'};color:${pass?'#2F7D4F':'#B3261E'};border:3px solid currentColor">${pass?'APROBADO':'DEBE REPETIR'} · ${pct} %</div><p class="muted" style="margin:6px 0 0">${fecha}${pass?'':' · Se aprueba con 85 % o más'}</p>
+  <div class="acts"><a id="wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Enviar resultado por WhatsApp</a><button id="cp">Copiar resultado</button><button id="again">Hacer la prueba de nuevo</button></div><p class="note">Si WhatsApp no se abre, toca «Copiar resultado» y pégalo en el chat con tu jefe.</p></div>`;
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(msg);$('cp').textContent='Copiado ✓'}catch(e){$('cp').textContent='No se pudo copiar: '+msg}};
+  $('again').onclick=()=>{const n=st.name;st={view:'q',name:n,i:0,score:0,ans:null,order:[],mq:0,mans:null};render()};
+}
+function answer(v){st.ans=v;if(v===TF[st.i][1])st.score++;render()}
+function next(){
+  if(st.view==='q'){st.ans=null;if(++st.i>=TF.length)st.view='order'}
+  else if(st.view==='order')st.view='mcq';
+  else if(st.view==='mcq'){st.mans=null;if(++st.mq>=MCQ.length)st.view='end'}
+  render();window.scrollTo(0,0)}
+hot?.snapshot(()=>st);
+const start=d=>{if(d&&d.view)st=Object.assign(st,d);render()};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
