@@ -392,6 +392,7 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
       <div class="meta" style="justify-content:space-between"><span class="eyebrow">Despachos</span><span class="hint" id="dsQuien"></span></div>
       <div class="seg" id="dsSeg" style="--n:3"><button type="button" data-f="pend" aria-pressed="true">Por despachar</button><button type="button" data-f="ruta">En ruta</button><button type="button" data-f="hecho">Cerrados</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="beam" id="dsNuevo" style="flex:1">Nuevo despacho</button><button type="button" class="primary" id="dsSalida" style="flex:1" hidden>Marcar salida</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost" id="dsRuta" style="flex:1" hidden>Ruta del día</button><button type="button" class="ghost" id="dsMapa" style="flex:1" hidden>Mapa de entregas</button></div>
       <div class="rows" id="dsList"><div class="empty">Cargando…</div></div>
       <div class="hint">Directo a cliente y courier: los prepara bodega, el chofer marca la salida y cierra con foto, firma o N° de seguimiento. Retira cliente: cualquier operario lo cierra con nombre, RUT, firma y foto.</div>
     </div>
@@ -623,7 +624,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-28a";
+const BUILD="2026-12-28b";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1252,7 +1253,7 @@ let DS=null,dsF="pend",dsSel=new Set();
 const DS_ABIERTO=e=>e==="Preparado"||e==="En ruta";
 $("#dsSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;dsF=b.dataset.f;$("#dsSeg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderDesp();};
 async function loadDesp(){
-  try{DS=await api("api_despLista",7);if(DS.admin)loadDespRes();$("#dsSalida").hidden=!DS.puedeChofer;$("#dsQuien").textContent=DS.puedeChofer?"Chofer / administrador":"";renderDesp();}
+  try{DS=await api("api_despLista",7);if(DS.admin)loadDespRes();$("#dsSalida").hidden=!DS.puedeChofer;$("#dsRuta").hidden=!DS.puedeChofer;$("#dsMapa").hidden=!DS.admin;$("#dsQuien").textContent=DS.puedeChofer?"Chofer / administrador":"";renderDesp();}
   catch(e){$("#dsList").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}
 }
 function dsLink(d){const t=DS&&DS.links&&DS.links[d.courier];return t&&d.tracking?t.replace('{n}',encodeURIComponent(d.tracking)):'';}
@@ -1262,6 +1263,62 @@ async function loadDespRes(){
     $("#dsRes").innerHTML=r.couriers.length?`<table><thead><tr><th>Courier</th><th>Envíos</th><th>Días prom.</th><th>Máx.</th><th>Sin confirmar</th><th>Gasto</th></tr></thead><tbody>${r.couriers.map(c=>`<tr><td><b>${esc(c.courier)}</b></td><td>${c.envios}</td><td><b>${c.promedioDias==null?"–":String(c.promedioDias).replace(".",",")}</b></td><td>${c.maxDias==null?"–":c.maxDias}</td><td>${c.sinConfirmar}</td><td>$${fmt(c.valor)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Aún no hay envíos por courier cerrados.</div>`;}
   catch(e){$("#dsResCard").hidden=true;}
 }
+const dsDir=d=>{const a=(d.destino||"").trim();return a&&!/chile\s*$/i.test(a)?a+", Chile":a;};
+const gmNav=a=>"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(a);
+const wzNav=a=>"https://waze.com/ul?navigate=yes&q="+encodeURIComponent(a);
+const gmBuscar=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+const dsLL=d=>{const la=Number(d.lat),ln=Number(d.lng);return d.lat!==""&&d.lat!=null&&isFinite(la)&&isFinite(ln)&&(la||ln)?[la,ln]:null;};
+function dsNavBtns(d){
+  if(!DS_ABIERTO(d.estado))return "";
+  if(d.tipo==="Directo a cliente"&&d.destino)return `<div class="eyebrow">Cómo llegar</div><div style="display:flex;gap:8px"><a class="btn sm beam" style="flex:1;text-align:center" href="${esc(wzNav(dsDir(d)))}" target="_blank" rel="noopener">Ir con Waze</a><a class="btn sm primary" style="flex:1;text-align:center" href="${esc(gmNav(dsDir(d)))}" target="_blank" rel="noopener">Ir con Google Maps</a></div>`;
+  if(d.tipo==="Courier")return `<a class="btn sm ghost" style="text-align:center" href="${esc(gmBuscar(d.courier+" sucursal"))}" target="_blank" rel="noopener">Buscar sucursal ${esc(d.courier)} cercana</a>`;
+  return "";
+}
+$("#dsRuta").onclick=()=>{
+  const l=DS.lista.filter(d=>d.estado==="En ruta"&&d.tipo==="Directo a cliente"&&d.destino);
+  if(!l.length)return toast("No hay despachos directos en ruta con dirección.");
+  const sel=new Set(l.map(d=>d.id));
+  sheet(`<h2>Ruta del día</h2><div class="hint">Marca las entregas y ordénalas con las flechas. La ruta parte desde donde estás y se abre en Google Maps (hasta 10 paradas por ruta).</div>
+    <div class="rows" id="rtL"></div><div class="err" id="rtErr"></div>
+    <div class="actions"><button type="button" class="ghost" id="rtNo">Cerrar</button><button type="button" class="primary" id="rtOk">Abrir ruta</button></div>`,sh=>{
+    const pinta=()=>{sh.querySelector("#rtL").innerHTML=l.map((d,i)=>`<div class="row"><input type="checkbox" data-i="${i}" ${sel.has(d.id)?"checked":""} style="width:22px;height:22px">
+      <div class="grow"><div class="t">${i+1}. ${d.nv?"NV "+esc(d.nv)+" · ":""}${esc(d.cliente||"")}</div><div class="s">${esc(d.destino)}</div></div>
+      <button type="button" class="sm ghost" data-up="${i}" ${i?"":"disabled"} aria-label="Subir">▲</button><button type="button" class="sm ghost" data-dn="${i}" ${i<l.length-1?"":"disabled"} aria-label="Bajar">▼</button></div>`).join("");
+      sh.querySelectorAll("[data-i]").forEach(c=>c.onchange=()=>{const d=l[+c.dataset.i];c.checked?sel.add(d.id):sel.delete(d.id);});
+      sh.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const i=+b.dataset.up;[l[i-1],l[i]]=[l[i],l[i-1]];pinta();});
+      sh.querySelectorAll("[data-dn]").forEach(b=>b.onclick=()=>{const i=+b.dataset.dn;[l[i+1],l[i]]=[l[i],l[i+1]];pinta();});};
+    pinta();sh.querySelector("#rtNo").onclick=closeSheet;
+    sh.querySelector("#rtOk").onclick=()=>{const p=l.filter(d=>sel.has(d.id)).map(dsDir);
+      if(!p.length)return sh.querySelector("#rtErr").textContent="Marca al menos una entrega.";
+      if(p.length>10)return sh.querySelector("#rtErr").textContent="Son "+p.length+" paradas: Google Maps acepta 10 por ruta. Desmarca las que harás en una segunda vuelta.";
+      const u="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(p[p.length-1])+(p.length>1?"&waypoints="+encodeURIComponent(p.slice(0,-1).join("|")):"");
+      window.open(u,"_blank","noopener");};});
+};
+let LEAF=null;
+function cargaLeaflet(){if(LEAF)return LEAF;LEAF=new Promise((ok,ko)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(c);
+  const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";s.onload=()=>ok(window.L);s.onerror=()=>{LEAF=null;ko(new Error("No se pudo cargar el mapa. Revisa la conexión."));};document.head.appendChild(s);});return LEAF;}
+$("#dsMapa").onclick=async()=>{
+  let dias=7;
+  sheet(`<h2>Mapa de entregas</h2><div class="seg" id="mpD" style="--n:3"><button type="button" data-d="7" aria-pressed="true">7 días</button><button type="button" data-d="30">30 días</button><button type="button" data-d="45">45 días</button></div>
+    <div id="mpMap" style="height:58vh;border-radius:12px;overflow:hidden;background:var(--line)"><div class="empty">Cargando mapa…</div></div><div class="hint" id="mpInfo"></div>
+    <div class="actions"><button type="button" class="primary" id="mpNo">Cerrar</button></div>`,async sh=>{
+    sh.querySelector("#mpNo").onclick=closeSheet;let map=null,capa=null;
+    const pinta=async()=>{try{const L=await cargaLeaflet();const r=dias===7?DS:await api("api_despLista",dias);
+      const pts=r.lista.filter(d=>!DS_ABIERTO(d.estado)&&dsLL(d));
+      if(!map){sh.querySelector("#mpMap").innerHTML="";map=L.map(sh.querySelector("#mpMap")).setView([-33.45,-70.65],10);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);}
+      if(capa)capa.remove();capa=L.featureGroup().addTo(map);
+      pts.forEach(d=>{const col=d.estado==="No entregado"?"#c0392b":d.tipo==="Courier"?"#1f4e8c":d.tipo==="Retira cliente"?"#7a7a7a":"#d9541e";
+        L.circleMarker(dsLL(d),{radius:9,color:"#fff",weight:2,fillColor:col,fillOpacity:.95}).addTo(capa)
+         .bindPopup(`<b>${d.nv?"NV "+esc(d.nv)+" · ":""}${esc(d.cliente||"")}</b><br>${esc(d.estado)} · ${fmtDate(d.cierre)}<br>${esc(d.tipo)}${d.courier?" · "+esc(d.courier):""}${d.recibe?"<br>Recibió: "+esc(d.recibe):""}${d.cerradoPor?"<br>Cerró: "+esc(d.cerradoPor):""}`);});
+      if(pts.length)map.fitBounds(capa.getBounds().pad(.2),{maxZoom:15});
+      const sin=r.lista.filter(d=>!DS_ABIERTO(d.estado)&&!dsLL(d)).length;
+      sh.querySelector("#mpInfo").innerHTML=`${pts.length} cierre${pts.length===1?"":"s"} en el mapa · <span style="color:#d9541e">●</span> directo <span style="color:#1f4e8c">●</span> courier <span style="color:#7a7a7a">●</span> retiro <span style="color:#c0392b">●</span> no entregado${sin?" · "+sin+" sin ubicación (el celular no compartió el GPS)":""}`;
+      setTimeout(()=>map.invalidateSize(),200);}
+      catch(e){sh.querySelector("#mpMap").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}};
+    sh.querySelector("#mpD").onclick=e=>{const b=e.target.closest("button");if(!b)return;dias=+b.dataset.d;sh.querySelectorAll("#mpD button").forEach(x=>x.setAttribute("aria-pressed",x===b));pinta();};
+    pinta();});
+};
 function dsTag(d){const c=d.estado==="En ruta"?"Sobrante":d.estado==="Preparado"?"sc":"Cuadra";return `<span class="st ${c}">${esc(d.estado)}</span>`;}
 function dsDest(d){return d.tipo==="Courier"?esc(d.courier)+(d.destino?" · "+esc(d.destino):""):d.tipo==="Retira cliente"?"Retira en bodega":esc(d.destino);}
 function renderDesp(){
@@ -1339,6 +1396,7 @@ function dsDetalle(d){
     ${(d.estado==="Dejado en courier"||d.estado==="Entregado por courier")&&DS.puedeChofer?`<div class="card" style="padding:12px"><div class="eyebrow">¿El courier ya lo entregó en destino?</div>
       <div style="display:flex;gap:8px;align-items:flex-end"><label class="f" style="flex:1">Fecha de entrega en destino<input type="date" id="ceFe" value="${new Date().toISOString().slice(0,10)}"></label><button type="button" class="sm primary" id="ceOk" style="height:46px">Guardar</button></div>
       <div class="hint">Míralo en el link de seguimiento. Con esto se calcula cuántos días se demora cada courier.</div></div>`:""}
+    ${dsNavBtns(d)}${!ab&&dsLL(d)?`<a class="btn sm ghost" style="align-self:flex-start" href="https://www.google.com/maps/search/?api=1&query=${dsLL(d).join(",")}" target="_blank" rel="noopener">Ver en el mapa dónde se cerró</a>`:""}
     <button type="button" class="sm ghost" id="ciHist" style="align-self:flex-start">Ver trazabilidad</button><div id="ciHistL"></div>
     ${ab&&puede?`<div class="eyebrow">Cerrar como</div><div class="seg" style="--n:${res.length}" id="ciRes">${res.map((r,i)=>`<button type="button" data-r="${r}" aria-pressed="${i===0}">${r}</button>`).join("")}</div>
     <div id="ciTrW"><label class="f">N° de seguimiento del courier<input id="ciTr" class="mono" inputmode="numeric" autocomplete="off" placeholder="Se lee solo desde la foto del comprobante"></label>
