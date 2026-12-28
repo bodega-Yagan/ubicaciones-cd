@@ -1253,6 +1253,8 @@ async function loadDesp(){
   try{DS=await api("api_despLista",7);$("#dsSalida").hidden=!DS.puedeChofer;$("#dsQuien").textContent=DS.puedeChofer?"Chofer / administrador":"";renderDesp();}
   catch(e){$("#dsList").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}
 }
+function dsLink(d){const t=DS&&DS.links&&DS.links[d.courier];return t&&d.tracking?t.replace('{n}',encodeURIComponent(d.tracking)):'';}
+function dsTrk(d){const u=dsLink(d);return u?`<a href="${esc(u)}" target="_blank" rel="noopener" class="mono" data-copy="${esc(d.tracking)}">${esc(d.tracking)}</a>`:`<span class="mono">${esc(d.tracking)}</span>`;}
 function dsTag(d){const c=d.estado==="En ruta"?"Sobrante":d.estado==="Preparado"?"sc":"Cuadra";return `<span class="st ${c}">${esc(d.estado)}</span>`;}
 function dsDest(d){return d.tipo==="Courier"?esc(d.courier)+(d.destino?" · "+esc(d.destino):""):d.tipo==="Retira cliente"?"Retira en bodega":esc(d.destino);}
 function renderDesp(){
@@ -1262,11 +1264,13 @@ function renderDesp(){
     ${dsF==="pend"&&DS.puedeChofer&&d.tipo!=="Retira cliente"?`<input type="checkbox" data-sel="${esc(d.id)}" ${dsSel.has(d.id)?"checked":""} style="width:22px;height:22px;margin-top:4px">`:""}
     <div class="grow" data-ds="${esc(d.id)}" role="button" style="cursor:pointer"><div class="t">${d.nv?"NV "+esc(d.nv)+" · ":""}${esc(d.cliente||"Sin cliente")}</div>
     <div class="s">${esc(d.tipo)} · ${dsDest(d)}${d.bultos?" · "+d.bultos+" bulto"+(d.bultos>1?"s":""):""}</div>
-    <div class="s">${d.estado==="En ruta"?"Salió "+fmtDate(d.salida)+" · "+esc(d.vehiculo)+" · "+esc(d.chofer):DS_ABIERTO(d.estado)?"Preparado "+fmtDate(d.creado)+" por "+esc(d.creadoPor):"Cerrado "+fmtDate(d.cierre)+(d.tracking?" · Seguimiento "+esc(d.tracking):"")+(d.recibe?" · "+esc(d.recibe):"")}</div>
+    <div class="s">${d.estado==="En ruta"?"Salió "+fmtDate(d.salida)+" · "+esc(d.vehiculo)+" · "+esc(d.chofer):DS_ABIERTO(d.estado)?"Preparado "+fmtDate(d.creado)+" por "+esc(d.creadoPor):"Cerrado "+fmtDate(d.cierre)+(d.tracking?" · Seguimiento "+dsTrk(d):"")+(d.recibe?" · "+esc(d.recibe):"")}</div>
     ${d.motivo?`<div class="s" style="color:var(--warn)">${esc(d.motivo)}</div>`:""}</div>${dsTag(d)}</div>`).join(""):`<div class="empty">${dsF==="pend"?"No hay despachos por preparar.":dsF==="ruta"?"No hay despachos en ruta.":"Sin despachos cerrados en los últimos 7 días."}</div>`;
   $("#dsList").querySelectorAll("[data-sel]").forEach(c=>c.onchange=()=>{c.checked?dsSel.add(c.dataset.sel):dsSel.delete(c.dataset.sel);});
   $("#dsList").querySelectorAll("[data-ds]").forEach(x=>x.onclick=()=>dsDetalle(DS.lista.find(d=>d.id===x.dataset.ds)));
+  $("#dsList").querySelectorAll("a[data-copy]").forEach(x=>x.onclick=e=>e.stopPropagation());
 }
+document.addEventListener("click",e=>{const a=e.target.closest("a[data-copy]");if(a)try{navigator.clipboard.writeText(a.dataset.copy);toast("N° de seguimiento copiado: "+a.dataset.copy);}catch(x){}});
 $("#dsNuevo").onclick=()=>dsNuevo();
 async function dsNuevo(){
   let nvs=[];
@@ -1318,11 +1322,13 @@ function dsDetalle(d){
   sheet(`<h2>${d.nv?"NV "+esc(d.nv):"Despacho"} · ${esc(d.cliente||"")}</h2>
     <div class="s">${esc(d.tipo)} · ${dsDest(d)}${d.bultos?" · "+d.bultos+" bultos":""}${d.docs?" · "+esc(d.docs):""}</div>${d.obs?`<div class="s">${esc(d.obs)}</div>`:""}
     <div>${dsTag(d)} <span class="hint">Preparado ${fmtDate(d.creado)} por ${esc(d.creadoPor)}${d.salida?" · salió "+fmtDate(d.salida)+" ("+esc(d.vehiculo)+", "+esc(d.chofer)+")":""}</span></div>
-    ${!ab?`<div class="banner">${esc(d.estado)} ${fmtDate(d.cierre)}${d.tracking?"<br>Seguimiento: <b class='mono'>"+esc(d.tracking)+"</b>":""}${d.recibe?"<br>"+(d.tipo==="Retira cliente"?"Retiró":"Recibió")+": <b>"+esc(d.recibe)+"</b> "+esc(d.rutRecibe):""}<br>Cerrado por ${esc(d.cerradoPor)}
+    ${!ab?`<div class="banner">${esc(d.estado)} ${fmtDate(d.cierre)}${d.tracking?"<br>Seguimiento: <b>"+dsTrk(d)+"</b>"+(dsLink(d)?" <span class='hint'>(toca para ver el estado en "+esc(d.courier)+")</span>":""):""}${d.recibe?"<br>"+(d.tipo==="Retira cliente"?"Retiró":"Recibió")+": <b>"+esc(d.recibe)+"</b> "+esc(d.rutRecibe):""}<br>Cerrado por ${esc(d.cerradoPor)}
       ${d.foto?`<br><a href="${esc(d.foto)}" target="_blank" rel="noopener">Ver foto</a>`:""}${d.firma?` · <a href="${esc(d.firma)}" target="_blank" rel="noopener">Ver firma</a>`:""}</div>`:""}
     ${d.motivo?`<div class="s" style="color:var(--warn)">${esc(d.motivo)}</div>`:""}
     ${ab&&puede?`<div class="eyebrow">Cerrar como</div><div class="seg" style="--n:${res.length}" id="ciRes">${res.map((r,i)=>`<button type="button" data-r="${r}" aria-pressed="${i===0}">${r}</button>`).join("")}</div>
-    <label class="f" id="ciTrW">N° de seguimiento del courier<input id="ciTr" class="mono" autocomplete="off"></label>
+    <div id="ciTrW"><label class="f">N° de seguimiento del courier<input id="ciTr" class="mono" inputmode="numeric" autocomplete="off" placeholder="Se lee solo desde la foto del comprobante"></label>
+      <div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="sm ghost" id="ciTrScan">Escanear código de barras</button></div>
+      <div class="hint" id="ciTrMsg"></div><div id="ciTrCand" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
     <label class="f" id="ciNoW">Nombre de quien ${d.tipo==="Retira cliente"?"retira":"recibe"}<input id="ciNo"></label>
     <label class="f" id="ciRuW">RUT<input id="ciRu" placeholder="12.345.678-9" autocapitalize="characters"></label>
     <div id="ciFiW"><div class="eyebrow" style="margin-bottom:6px">Firma</div><canvas id="ciFi" style="width:100%;height:170px;border:1.5px dashed var(--line);border-radius:10px;touch-action:none;background:#fff"></canvas><button type="button" class="sm ghost" id="ciFiB" style="margin-top:6px">Borrar firma</button></div>
@@ -1354,7 +1360,16 @@ function dsDetalle(d){
       // Foto (se achica a 1280 px para que suba rápido)
       sh.querySelector("#ciFo").onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
         img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-          c.getContext("2d").drawImage(img,0,0,c.width,c.height);foto=c.toDataURL("image/jpeg",.72);URL.revokeObjectURL(u);const p=sh.querySelector("#ciFoP");p.src=foto;p.hidden=false;sh.querySelector("#ciFoL").textContent="Cambiar foto";};img.src=u;};
+          c.getContext("2d").drawImage(img,0,0,c.width,c.height);foto=c.toDataURL("image/jpeg",.72);URL.revokeObjectURL(u);const p=sh.querySelector("#ciFoP");p.src=foto;p.hidden=false;sh.querySelector("#ciFoL").textContent="Cambiar foto";
+          if(res1==="Dejado en courier")leerTrk();};img.src=u;};
+      const leerTrk=async()=>{const msg=sh.querySelector("#ciTrMsg"),cand=sh.querySelector("#ciTrCand");msg.textContent="Leyendo el N° de seguimiento de la foto…";cand.innerHTML="";
+        try{QUIET.add("api_despLeerTracking");const r=await api("api_despLeerTracking",foto,d.courier);QUIET.delete("api_despLeerTracking");
+          if(r.tracking){if(!sh.querySelector("#ciTr").value.trim())sh.querySelector("#ciTr").value=r.tracking;msg.textContent="Revisa que el número coincida con el comprobante.";}
+          else msg.textContent="No pude leer el número en la foto. Escanéalo o escríbelo.";
+          cand.innerHTML=(r.candidatos||[]).length>1?r.candidatos.map(n=>`<button type="button" class="sm ghost mono" data-c="${esc(n)}">${esc(n)}</button>`).join(""):"";
+          cand.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{sh.querySelector("#ciTr").value=b.dataset.c;});}
+        catch(x){QUIET.delete("api_despLeerTracking");msg.textContent="No pude leer la foto: "+errMsg(x);}};
+      sh.querySelector("#ciTrScan").onclick=()=>openScanner("N° de seguimiento",c=>{sh.querySelector("#ciTr").value=String(c).trim();sh.querySelector("#ciTrMsg").textContent="Leído del código de barras.";return {msg:c};},false);
       const gps=()=>new Promise(ok=>{if(!navigator.geolocation)return ok(null);navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>ok(null),{enableHighAccuracy:true,timeout:6000,maximumAge:60000});});
       sh.onsubmit=async e=>{e.preventDefault();const b=sh.querySelector("#ciOk");b.disabled=true;sh.querySelector("#ciErr").textContent="";
         try{const c=await gps(),ent=res1==="Entregado"||res1==="Retirado";
