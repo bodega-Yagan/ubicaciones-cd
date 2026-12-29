@@ -387,8 +387,6 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
     </div>
   </section>
   <section class="view" id="v-despachos" hidden>
-    <div class="card" id="dsResCard" hidden><div class="meta" style="justify-content:space-between"><span class="eyebrow">Couriers · últimos 30 días</span><span class="hint" id="dsResProp"></span></div><div class="tbl" id="dsRes"></div>
-      <div class="hint">Días = desde que se dejó en el courier hasta que el courier lo entregó en destino (se marca en cada despacho con "Entregado en destino").</div></div>
     <div class="card">
       <div class="meta" style="justify-content:space-between"><span class="eyebrow">Despachos</span><span class="hint" id="dsQuien"></span></div>
       <div class="seg" id="dsSeg" style="--n:3"><button type="button" data-f="pend" aria-pressed="true">Por despachar</button><button type="button" data-f="ruta">En ruta</button><button type="button" data-f="hecho">Cerrados</button></div>
@@ -396,6 +394,12 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost" id="dsRuta" style="flex:1" hidden>Ruta del día</button><button type="button" class="ghost" id="dsMapa" style="flex:1" hidden>Mapa de entregas</button></div>
       <div class="rows" id="dsList"><div class="empty">Cargando…</div></div>
       <div class="hint">Directo a cliente y courier: los prepara bodega, el chofer marca la salida y cierra con foto, firma o N° de seguimiento. Retira cliente: cualquier operario lo cierra con nombre, RUT, firma y foto.</div>
+    </div>
+    <div class="card" id="dsResCard" hidden>
+      <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">Reportes de despachos</span>
+        <input type="month" id="rpMes" style="height:38px;width:auto;padding:0 8px"></div>
+      <button type="button" class="sm ghost" id="rpExp" style="align-self:flex-start">Descargar a Google Sheets</button>
+      <div id="rpBody"><div class="empty">Cargando reportes…</div></div>
     </div>
   </section>
 </main>
@@ -625,7 +629,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-28h";
+const BUILD="2026-12-28i";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1259,11 +1263,39 @@ async function loadDesp(){
 }
 function dsLink(d){const t=DS&&DS.links&&DS.links[d.courier];return t&&d.tracking?t.replace('{n}',encodeURIComponent(d.tracking)):'';}
 function dsTrk(d){const u=dsLink(d);return u?`<a href="${esc(u)}" target="_blank" rel="noopener" class="mono" data-copy="${esc(d.tracking)}">${esc(d.tracking)}</a>`:`<span class="mono">${esc(d.tracking)}</span>`;}
+const rpMesAct=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");};
+const num=v=>v==null||v===""?"–":String(v).replace(".",",");
+const pesos=v=>v?"$"+fmt(Math.round(v)):"–";
+function rpTabla(tit,cols,filas,vacio){return `<div class="eyebrow" style="margin-top:14px">${tit}</div>`+(filas.length?`<div class="tbl"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${filas.map(f=>`<tr>${f.map((x,i)=>`<td>${i?x:"<b>"+x+"</b>"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<div class="empty">${vacio||"Sin datos este mes."}</div>`);}
+function rpDelta(a,b){if(!b)return a?`<small style="color:var(--muted)">nuevo</small>`:"";const p=Math.round((a-b)/b*100);return `<small style="color:${p>=0?"var(--ok,#1a7f4b)":"var(--warn,#c0392b)"}">${p>=0?"▲":"▼"} ${Math.abs(p)}% vs mes ant.</small>`;}
 async function loadDespRes(){
-  try{const r=await api("api_despResumen",30);$("#dsResCard").hidden=false;$("#dsResProp").textContent=r.propios?r.propios+" entregas directas":"";
-    $("#dsRes").innerHTML=r.couriers.length?`<table><thead><tr><th>Courier</th><th>Envíos</th><th>Días prom.</th><th>Máx.</th><th>Sin confirmar</th><th>Gasto</th></tr></thead><tbody>${r.couriers.map(c=>`<tr><td><b>${esc(c.courier)}</b></td><td>${c.envios}</td><td><b>${c.promedioDias==null?"–":String(c.promedioDias).replace(".",",")}</b></td><td>${c.maxDias==null?"–":c.maxDias}</td><td>${c.sinConfirmar}</td><td>$${fmt(c.valor)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Aún no hay envíos por courier cerrados.</div>`;}
-  catch(e){$("#dsResCard").hidden=true;}
+  const sel=$("#rpMes");if(!sel.value)sel.value=rpMesAct();$("#dsResCard").hidden=false;$("#rpBody").innerHTML=`<div class="empty">Cargando reportes…</div>`;
+  try{const r=await api("api_despReporte",sel.value),T=r.totales,A=r.anterior;
+    const al=r.alertas.length?`<div class="banner" style="background:#fdecea;color:#8a1c12"><b>⚠ ${r.alertas.length} envío${r.alertas.length>1?"s":""} en courier hace más de ${r.alertaDias} días sin confirmar entrega:</b>${r.alertas.slice(0,8).map(a=>{const u=a.tracking&&r.links[a.courier]?r.links[a.courier].replace("{n}",encodeURIComponent(a.tracking)):"";return `<br>· NV ${esc(a.nv||"–")} ${esc(a.cliente||"")} · ${esc(a.courier)} · ${a.dias} días${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">ver seguimiento</a>`:a.tracking?" · "+esc(a.tracking):""}`;}).join("")}</div>`:"";
+    $("#rpBody").innerHTML=al+`<div class="kpis k4" style="margin-top:8px">
+      <div class="kpi"><span>Despachos</span><b>${T.total}</b>${rpDelta(T.total,A.total)}</div>
+      <div class="kpi"><span>Gasto en envíos</span><b>${pesos(T.gasto)}</b>${rpDelta(T.gasto,A.gasto)}</div>
+      <div class="kpi"><span>Directos Yagan</span><b>${T.directos}</b>${rpDelta(T.directos,A.directos)}</div>
+      <div class="kpi"><span>Por courier</span><b>${T.courier}</b>${rpDelta(T.courier,A.courier)}</div>
+      <div class="kpi"><span>Retira cliente</span><b>${T.retiros}</b>${rpDelta(T.retiros,A.retiros)}</div>
+      <div class="kpi"><span>No entregados</span><b>${r.noEntregados.total}</b></div></div>`
+    +rpTabla("Couriers: gasto y tiempos",["Courier","Envíos","Gasto","$ por envío","$ por bulto","Días prom.","Máx.","Sin confirmar"],r.couriers.map(c=>[esc(c.courier),c.envios,pesos(c.gasto),pesos(c.porEnvio),pesos(c.porBulto),num(c.promedioDias),num(c.maxDias),c.sinConfirmar]),"Sin envíos por courier cerrados este mes.")
+    +rpTabla("Destinos: a dónde se envía y qué courier conviene",["Ciudad / comuna","Envíos","Gasto","Más barato","Más rápido"],r.destinos.map(z=>[esc(z.zona),z.envios,pesos(z.gasto),esc(z.masBarato||"–"),esc(z.masRapido||"–")]))
+    +`<div class="eyebrow" style="margin-top:14px">Tiempos internos (promedio)</div><div class="kpis" style="margin-top:6px">
+      <div class="kpi"><span>Preparado → salida</span><b>${num(r.tiempos.prepSalida)} h</b></div>
+      <div class="kpi"><span>Salida → entrega</span><b>${num(r.tiempos.salidaCierre)} h</b></div>
+      <div class="kpi"><span>Espera de retiro</span><b>${num(r.tiempos.retiro)} h</b></div></div>`
+    +rpTabla("No entregados: motivos",["Motivo","Veces"],r.noEntregados.motivos.map(m=>[esc(m.motivo),m.n]),"Sin despachos no entregados este mes. 👍")
+    +rpTabla("Choferes",["Chofer","Entregas","A courier","No entregados","Días","Por día"],r.choferes.map(c=>[esc(c.chofer),c.entregas,c.courier,c.noEntregados,c.diasTrabajados,num(c.porDia)]))
+    +rpTabla("Vendedoras",["Vendedora","Despachos","Gasto envíos"],r.vendedoras.map(v=>[esc(v.vendedora),v.despachos,pesos(v.gasto)]))
+    +rpTabla("Clientes con más despachos (top 10)",["Cliente","Despachos","Bultos","Gasto envíos"],r.clientes.map(c=>[esc(c.cliente),c.despachos,c.bultos,pesos(c.gasto)]))
+    +`<div class="hint" style="margin-top:10px">Días courier = desde que se dejó en el courier hasta que se marcó "Entregado en destino". Alerta: envíos en courier con más de ${r.alertaDias} días sin confirmar.</div>`;}
+  catch(e){$("#rpBody").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}
 }
+$("#rpMes").onchange=loadDespRes;
+$("#rpExp").onclick=async()=>{const b=$("#rpExp");b.disabled=true;const tx=b.textContent;b.textContent="Generando planilla…";
+  try{const r=await api("api_despExportar",$("#rpMes").value||rpMesAct());toast("Planilla lista: "+r.filas+" despachos",3000);let l=$("#rpLink");if(!l){l=document.createElement("a");l.id="rpLink";l.className="btn sm primary";l.target="_blank";l.rel="noopener";l.style.alignSelf="flex-start";b.after(l);}l.href=r.url;l.textContent="Abrir planilla "+($("#rpMes").value||"");}
+  catch(e){toast(errMsg(e),4500);}finally{b.disabled=false;b.textContent=tx;}};
 const dsDir=d=>{const a=(d.destino||"").trim();return a&&!/chile\s*$/i.test(a)?a+", Chile":a;};
 const gmNav=a=>"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(a);
 const wzNav=a=>"https://waze.com/ul?navigate=yes&q="+encodeURIComponent(a);
