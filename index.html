@@ -432,7 +432,7 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
   <button data-tab="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
   <button data-tab="despachos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Despachos</button>
   <button data-tab="inventario" id="tabInv" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>Inventario</button>
-  <button data-tab="pantalla" id="tabPant" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Pantalla</button>
+  <button data-tab="pantalla" id="tabPant" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>NV</button>
   <button data-tab="equipo" id="tabEquipo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>Equipo</button>
 </div></nav>
 </div>
@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29zb";
+const BUILD="2026-12-29zc";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1862,7 +1862,7 @@ const mnChk=nv=>LS.get("ucd_mnchk_"+nv,{});
 let MNERR="";
 function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
   if(MNERR){box.innerHTML=`<div class="card" style="border:2px solid #c0392b"><div class="eyebrow">Notas de venta en picking</div><div class="empty">${/no permitida/i.test(MNERR)?"Falta instalar el Codigo.gs nuevo en Ubicaciones CD (y hacer Nueva versión).":esc(MNERR)}</div></div>`;return;}
-  if(!MN.length){box.innerHTML=adm0?`<div class="card"><div class="eyebrow">Notas de venta en picking (todas)</div><div class="empty">No hay NV con pickeador asignado. Asígnalo en el menú Pantalla.</div></div>`:"";return;}
+  if(!MN.length){box.innerHTML=adm0?`<div class="card"><div class="eyebrow">Notas de venta en picking (todas)</div><div class="empty">No hay NV con pickeador asignado. Asígnalo en el menú NV.</div></div>`:"";return;}
   const col={"Por recibir":"#c0392b","En picking":"#d68910","En packing":"#1f4e8c","Terminada":"#1a7f4b"};
   const adm=S&&S.rol==="admin";
   box.innerHTML=`<div class="card" style="border:2px solid ${MN.some(n=>n.estado==="Por recibir")?"#c0392b":"var(--line)"}"><div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">${adm?"Notas de venta en picking (todas)":"Mis notas de venta"} · ${MN.filter(n=>n.estado!=="Terminada").length} por hacer</span>
