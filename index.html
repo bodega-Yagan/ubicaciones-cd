@@ -1394,7 +1394,7 @@ function renderDesp(){
   $("#dsList").querySelectorAll("[data-ds]").forEach(x=>x.onclick=()=>dsDetalle(DS.lista.find(d=>d.id===x.dataset.ds)));
   $("#dsList").querySelectorAll("a[data-copy]").forEach(x=>x.onclick=e=>e.stopPropagation());
 }
-document.addEventListener("click",e=>{const a=e.target.closest("a[data-copy]");if(a)try{navigator.clipboard.writeText(a.dataset.copy);toast("N° de seguimiento copiado: "+a.dataset.copy);}catch(x){}});
+document.addEventListener("click",e=>{const a=e.target.closest("a[data-copy]");if(a)try{navigator.clipboard.writeText(a.dataset.copy);toast("N° "+a.dataset.copy+" copiado. Si la página no lo busca sola, pégalo en su buscador.",5000);}catch(x){}});
 $("#dsNuevo").onclick=()=>dsNuevo();
 async function dsNuevo(){
   let nvs=[];
