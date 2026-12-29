@@ -118,6 +118,8 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:.92r
 .savebar .primary{flex:1}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav .wrap{display:grid;grid-template-columns:repeat(var(--tabs,2),1fr);gap:4px;padding-block:6px}
+nav .wrap.t8{gap:0;padding-inline:2px}nav .wrap.t8 button{font-size:.5rem;letter-spacing:0!important;padding:0}nav .wrap.t8 button svg{width:20px;height:20px}
+@media (min-width:700px){nav .wrap.t8 button{font-size:.7rem}}
 nav button{height:52px;background:none;flex-direction:column;gap:2px;font-size:.62rem;padding:0 1px;letter-spacing:.02em!important;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 nav button svg{width:22px;height:22px}
 nav button[aria-current="true"]{color:var(--upright)}
@@ -388,6 +390,13 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
       <button class="beam" id="btnNewOp">Dar acceso a un operador</button>
     </div>
   </section>
+  <section class="view" id="v-pantalla" hidden>
+    <div class="card" id="pnCard">
+      <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">NV en la pantalla del CD</span><button type="button" class="sm ghost" id="pnAct">Actualizar</button></div>
+      <div class="hint" style="margin:0">Las NV que se ven en la TV. Elige el <b>pickeador</b> de cada NV (la TV lo anuncia en voz alta) o toca <b>Quitar</b> cuando una ya no va.</div>
+      <div id="pnBody"><div class="empty">Cargando…</div></div>
+    </div>
+  </section>
   <section class="view" id="v-despachos" hidden>
     <div class="card">
       <div class="meta" style="justify-content:space-between"><span class="eyebrow">Despachos</span><span class="hint" id="dsQuien"></span></div>
@@ -396,11 +405,6 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost" id="dsRuta" style="flex:1" hidden>Ruta del día</button><button type="button" class="ghost" id="dsMapa" style="flex:1" hidden>Mapa de entregas</button></div>
       <div class="rows" id="dsList"><div class="empty">Cargando…</div></div>
       <div class="hint">Directo a cliente y courier: los prepara bodega, el chofer marca la salida y cierra con la foto de la guía o factura firmada y de los bultos (o el comprobante del courier). Retira cliente: cualquier operario lo cierra igual, con el nombre de quien retira y las dos fotos.</div>
-    </div>
-    <div class="card" id="pnCard" hidden>
-      <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">NV en la pantalla del CD</span><button type="button" class="sm ghost" id="pnAct">Actualizar</button></div>
-      <div class="hint" style="margin:0">Las NV que se ven en la TV. Elige el <b>pickeador</b> de cada NV (la TV lo anuncia en voz alta) o toca <b>Quitar</b> cuando una ya no va.</div>
-      <div id="pnBody"><div class="empty">Cargando…</div></div>
     </div>
     <div class="card" id="dsResCard" hidden>
       <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">Reportes de despachos</span>
@@ -420,6 +424,7 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
   <button data-tab="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
   <button data-tab="despachos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Despachos</button>
   <button data-tab="inventario" id="tabInv" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>Inventario</button>
+  <button data-tab="pantalla" id="tabPant" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Pantalla</button>
   <button data-tab="equipo" id="tabEquipo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>Equipo</button>
 </div></nav>
 </div>
@@ -606,7 +611,7 @@ function startApp(sess){
   if(sess){S=sess;S.at=Date.now();LS.set("ucd_s",S);}
   $("#v-login").hidden=true;$("#app").hidden=false;
   $("#opName").textContent=S.nombre;
-  const adm=S.rol==="admin";$("#tabEquipo").hidden=!adm;$("#tabInv").hidden=false;$("#tabs").style.setProperty("--tabs",adm?7:6);
+  const adm=S.rol==="admin";$("#tabEquipo").hidden=!adm;$("#tabPant").hidden=!adm;$("#tabInv").hidden=false;$("#tabs").style.setProperty("--tabs",adm?8:6);$("#tabs").classList.toggle("t8",adm);
   document.querySelectorAll(".admin-only").forEach(x=>x.hidden=!adm);
   armBack();loadMaster();checkVersion();loadTomaState();C.ubic=LS.get("ucd_ubic_"+S.correo,null);renderCapture();if(C.ubic)loadLoc();showTab("inicio");
 }
@@ -624,7 +629,8 @@ window.addEventListener("popstate",()=>{
 function showTab(t,fromBack){
   if(!fromBack&&t!==TAB)TABPREV=TAB;TAB=t;
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===t));
-  ["inicio","capturar","reponer","buscar","despachos","inventario","equipo"].forEach(x=>$("#v-"+x).hidden=x!==t);
+  ["inicio","capturar","reponer","buscar","despachos","inventario","pantalla","equipo"].forEach(x=>$("#v-"+x).hidden=x!==t);
+  if(t==="pantalla")loadPant();
   if(t==="despachos")loadDesp();
   clearInterval(hmTimer);hmTimer=null;if(t==="inicio")loadInicio();
   if(t==="equipo")loadEquipo();
@@ -636,7 +642,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29p";
+const BUILD="2026-12-29q";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1265,7 +1271,7 @@ let DS=null,dsF="pend",dsSel=new Set();
 const DS_ABIERTO=e=>e==="Preparado"||e==="En ruta";
 $("#dsSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;dsF=b.dataset.f;$("#dsSeg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderDesp();};
 async function loadDesp(){
-  try{DS=await api("api_despLista",7);if(DS.admin){loadDespRes();loadPant();}$("#dsSalida").hidden=!DS.puedeChofer;$("#dsRuta").hidden=!DS.puedeChofer;$("#dsMapa").hidden=!DS.admin;$("#dsQuien").textContent=DS.puedeChofer?"Chofer / administrador":"";renderDesp();}
+  try{DS=await api("api_despLista",7);if(DS.admin)loadDespRes();$("#dsSalida").hidden=!DS.puedeChofer;$("#dsRuta").hidden=!DS.puedeChofer;$("#dsMapa").hidden=!DS.admin;$("#dsQuien").textContent=DS.puedeChofer?"Chofer / administrador":"";renderDesp();}
   catch(e){$("#dsList").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}
 }
 // Etiqueta Blue Express: el código de arriba es largo (28 dígitos) y trae el N° de seguimiento adentro (25xxxxxxxx).
