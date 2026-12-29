@@ -60,6 +60,7 @@ main{padding-block:14px calc(90px + env(safe-area-inset-bottom,0px))}
 .view{display:flex;flex-direction:column;gap:14px}
 .row2{display:flex;gap:8px}.row2>input{flex:1;min-width:0}
 input,select{font:500 1.05rem var(--f-body);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:12px;height:50px;width:100%}
+select{padding-top:0;padding-bottom:0;line-height:1.3}
 input:focus,select:focus{outline:none;border-color:var(--upright)}
 .mono{font-family:var(--f-mono)}
 button,.btn{font:600 1rem var(--f-body);border:0;border-radius:10px;height:50px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--sunk);color:var(--ink);white-space:nowrap;position:relative}
@@ -649,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29t";
+const BUILD="2026-12-29u";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1294,12 +1295,20 @@ function rpTabla(tit,cols,filas,vacio){return `<div class="eyebrow" style="margi
 function rpDelta(a,b){if(!b)return a?`<small style="color:var(--muted)">nuevo</small>`:"";const p=Math.round((a-b)/b*100);return `<small style="color:${p>=0?"var(--ok,#1a7f4b)":"var(--warn,#c0392b)"}">${p>=0?"▲":"▼"} ${Math.abs(p)}% vs mes ant.</small>`;}
 function pintaPant(r){
   const fila=(p,oc)=>`<div class="row" style="flex-wrap:wrap"><div class="grow" style="flex-basis:100%"><div class="t">NV ${esc(p.nv)}${p.cliente?" · "+esc(p.cliente):""}</div><div class="s">${oc?("Quitada "+esc(p.fecha||"")+(p.motivo?" · "+esc(p.motivo):"")):(esc(p.estado||"")+(p.vendedora?" · "+esc(p.vendedora):"")+(p.dias===0?" · hoy":p.dias!=null?" · hace "+p.dias+" día"+(p.dias===1?"":"s"):""))}</div></div>
-    <div style="display:flex;gap:8px;width:100%;justify-content:flex-end;margin-top:6px">${oc?"":`<select data-pk="${esc(p.nv)}" aria-label="Pickeador de la NV ${esc(p.nv)}" style="flex:1;min-width:0;height:40px"><option value="">Sin pickeador</option>${[...new Set((r.pickers||[]).concat(p.pickeador?[p.pickeador]:[]))].map(n=>`<option ${n===p.pickeador?"selected":""}>${esc(n)}</option>`).join("")}</select>`}
+    ${oc?"":`<div style="flex-basis:100%;margin-top:6px;font-weight:700;color:${p.pickeador?"var(--ok,#1a7f4b)":"var(--warn,#c0392b)"}">${p.pickeador?"👤 Asignada a "+esc(p.pickeador):"⚠ Sin pickeador asignado"}</div>`}
+    <div style="display:flex;gap:8px;width:100%;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">${oc?"":`<select data-pk="${esc(p.nv)}" aria-label="Pickeador de la NV ${esc(p.nv)}" style="flex:1 1 180px;min-width:0;height:44px"><option value="">Elegir pickeador…</option>${[...new Set((r.pickers||[]).concat(p.pickeador?[p.pickeador]:[]))].map(n=>`<option ${n===p.pickeador?"selected":""}>${esc(n)}</option>`).join("")}</select>
+      <button type="button" class="sm primary" data-asg="${esc(p.nv)}" data-act="${esc(p.pickeador||"")}">${p.pickeador?"Reasignar":"Asignar"}</button>
+      ${p.pickeador?`<button type="button" class="sm ghost" data-des="${esc(p.nv)}" data-act="${esc(p.pickeador)}">Desasignar</button>`:""}`}
     <button type="button" class="sm ghost" style="${oc?"":"color:var(--warn);border-color:var(--warn)"}" data-pn="${esc(p.nv)}" data-oc="${oc?0:1}">${oc?"Volver a mostrar":"Quitar"}</button></div></div>`;
   $("#pnBody").innerHTML=(r.enPantalla.length?`<div class="rows">${r.enPantalla.map(p=>fila(p,false)).join("")}</div>`:`<div class="empty">No hay NV pendientes en la pantalla.</div>`)
     +(r.ocultas.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Quitadas de la pantalla (${r.ocultas.length})</summary><div class="rows">${r.ocultas.slice(0,30).map(p=>fila(p,true)).join("")}</div></details>`:"");
-  $("#pnBody").querySelectorAll("[data-pk]").forEach(s=>s.onchange=async()=>{s.disabled=true;
-    try{pintaPant(await api("api_pantPickeador",s.dataset.pk,s.value));toast(s.value?"NV "+s.dataset.pk+" asignada a "+s.value:"NV "+s.dataset.pk+" sin pickeador",2500);}catch(e){s.disabled=false;toast(errMsg(e),4000);}});
+  const asigna=async(btn,nv,nombre,actual)=>{
+    if(actual&&nombre!==actual&&!confirm(nombre?"¿Pasar la NV "+nv+" de "+actual+" a "+nombre+"? Sus tiempos parten de cero.":"¿Quitarle la NV "+nv+" a "+actual+"?"))return;
+    btn.disabled=true;
+    try{pintaPant(await api("api_pantPickeador",nv,nombre));toast(nombre?"NV "+nv+" asignada a "+nombre:"NV "+nv+" queda sin pickeador",3000);loadHist();}catch(e){btn.disabled=false;toast(errMsg(e),4500);}};
+  $("#pnBody").querySelectorAll("[data-asg]").forEach(b=>b.onclick=()=>{const nv=b.dataset.asg,sel=$("#pnBody").querySelector(`[data-pk="${nv}"]`),n=sel.value;
+    if(!n)return toast("Elige un pickeador en la lista",2500);if(n===b.dataset.act)return toast("La NV "+nv+" ya está asignada a "+n,2500);asigna(b,nv,n,b.dataset.act);});
+  $("#pnBody").querySelectorAll("[data-des]").forEach(b=>b.onclick=()=>asigna(b,b.dataset.des,"",b.dataset.act));
   $("#pnBody").querySelectorAll("[data-pn]").forEach(b=>b.onclick=async()=>{const nv=b.dataset.pn,oc=b.dataset.oc==="1";
     if(oc&&!confirm("¿Quitar la NV "+nv+" de la pantalla del CD?"))return;b.disabled=true;
     try{pintaPant(await api("api_pantOcultar",nv,oc,""));toast(oc?"NV "+nv+" quitada de la pantalla":"NV "+nv+" vuelve a la pantalla",2500);}catch(e){b.disabled=false;toast(errMsg(e),4000);}});
