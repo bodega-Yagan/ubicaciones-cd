@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29zc";
+const BUILD="2026-12-29zd";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1768,6 +1768,34 @@ function qrLector(n){if(!n)return;
       try{await cargaQR();el.innerHTML="";new QRCode(el,{text:tx,width:260,height:260,correctLevel:QRCode.CorrectLevel.M});}
       catch(e){el.innerHTML='<img alt="QR" width="260" height="260" src="https://api.qrserver.com/v1/create-qr-code/?size=520x520&data='+encodeURIComponent(tx)+'">';}};
     sh.querySelector("#qlRs").oninput=dib;sh.querySelector("#qlCerrar").onclick=closeSheet;dib();});}
+// Al terminar el picking: revisar y descontar de cada ubicación lo que se sacó
+async function confirmarSalida(n){
+  let P;try{P=await api("api_nvSalidaPropuesta",n.nv);}catch(e){return toast(errMsg(e),4500);}
+  if(P.descontado){try{MN=await api("api_nvSalida",n.nv,[],true);renderMis();toast("Picking terminado (el stock ya estaba descontado)",3000);}catch(e){toast(errMsg(e),4500);}return;}
+  const L=P.lineas.map(l=>Object.assign({},l));
+  sheet(`<h2>Descontar stock · NV ${esc(n.nv)}</h2>
+    <div class="hint" style="margin-top:0">Revisa de dónde sacaste cada producto. Si sacaste otra cantidad o de otra ubicación, corrígelo antes de confirmar. Los chalecos se descuentan como funda y placa.</div>
+    <div id="slL"></div>
+    ${P.faltan.length?`<div class="banner" style="margin:8px 0;background:#fdecea;color:#8a1c12"><b>Sin stock suficiente en la app:</b><br>${P.faltan.map(f=>`${esc(f.sku)} · faltan ${f.cant} u.`).join("<br>")}<br><small>Si los sacaste igual, agrega la ubicación real o avisa para hacer un conteo.</small></div>`:""}
+    ${P.sinUbic.length?`<div class="hint">No se descuentan (sin ubicación en la app): ${P.sinUbic.map(f=>esc(f.sku)+" ("+f.cant+")").join(", ")}</div>`:""}
+    <button type="button" class="sm ghost" id="slAdd">+ Agregar otra ubicación</button>
+    <div class="actions" style="flex-wrap:wrap"><button type="button" class="ghost" id="slOm">Terminar sin descontar</button><button type="button" class="primary" id="slOk">✅ Confirmar y descontar</button></div>`,sh=>{
+    const pinta=()=>{sh.querySelector("#slL").innerHTML=L.length?`<div class="rows">${L.map((l,i)=>`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="grow" style="min-width:150px"><div class="t mono">${esc(l.sku)}</div><div class="s">${esc(l.desc||"")}${l.stock!=null?" · stock "+l.stock:""}</div></div>
+        <input data-u="${i}" value="${esc(l.ubic)}" style="width:96px;height:42px;padding:0 8px" class="mono" aria-label="Ubicación">
+        <input data-c="${i}" value="${l.cant}" inputmode="numeric" style="width:62px;height:42px;padding:0 8px;text-align:right" aria-label="Cantidad">
+        <button type="button" class="sm ghost" data-x="${i}" aria-label="Quitar">✕</button></div>`).join("")}</div>`:`<div class="empty">No hay nada que descontar.</div>`;
+      sh.querySelectorAll("[data-u]").forEach(e=>e.oninput=()=>{L[+e.dataset.u].ubic=e.value.toUpperCase().trim();L[+e.dataset.u].stock=null;});
+      sh.querySelectorAll("[data-c]").forEach(e=>e.oninput=()=>{L[+e.dataset.c].cant=e.value.replace(/\D/g,"");});
+      sh.querySelectorAll("[data-x]").forEach(e=>e.onclick=()=>{L.splice(+e.dataset.x,1);pinta();});};
+    pinta();
+    sh.querySelector("#slAdd").onclick=()=>{const sku=(prompt("SKU del producto (ej: RCHALE440XL)")||"").toUpperCase().trim();if(!sku)return;const u=(prompt("Ubicación de donde lo sacaste (ej: PKJ04)")||"").toUpperCase().trim();if(!u)return;
+      const q=Number(prompt("Cantidad","1"))||0;if(q>0){L.push({ubic:u,sku,desc:"",code:"",cant:q,stock:null});pinta();}};
+    const fin=async(omit,b)=>{b.disabled=true;try{MN=await api("api_nvSalida",n.nv,omit?[]:L,!!omit);closeSheet();renderMis();
+        toast(omit?"Picking terminado sin descontar stock":"Picking terminado y stock descontado: sigue con el packing",3500);}catch(e){b.disabled=false;toast(errMsg(e),6000);}};
+    sh.querySelector("#slOk").onclick=e=>fin(false,e.target);
+    sh.querySelector("#slOm").onclick=e=>{if(confirm("¿Terminar el picking sin descontar stock de las ubicaciones?"))fin(true,e.target);};});
+}
 let MAPA=null;
 // Paradas de la ruta: cada ubicación de cada producto es una parada (ej.: funda en PK y placa en BC)
 function rutaParadas(items){const S=[];(items||[]).forEach((x,i)=>{const segs=String(x.u||"").split(/·|\||;/);let any=false;
@@ -1891,7 +1919,8 @@ function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
   box.querySelectorAll("[data-ruta]").forEach(b=>b.onclick=()=>verRuta(MN.find(x=>x.nv===mnAbierta)));
   box.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{const k=mnChk(mnAbierta);k[c.dataset.ck]=c.checked;LS.set("ucd_mnchk_"+mnAbierta,k);renderMis();});
   box.querySelectorAll("[data-paso]").forEach(b=>b.onclick=async()=>{const paso=b.dataset.paso,n=MN.find(x=>x.nv===mnAbierta);
-    if(paso==="picking"&&n.items&&n.items.length){const k=mnChk(n.nv),f=n.items.length-n.items.filter((x,i)=>k[i]).length;if(f&&!confirm("Faltan "+f+" líneas por marcar. ¿Terminar el picking igual?"))return;}
+    if(paso==="picking"&&n.items&&n.items.length){const k=mnChk(n.nv),f=n.items.length-n.items.filter((x,i)=>k[i]).length;if(f&&!confirm("Faltan "+f+" líneas por marcar. ¿Terminar el picking igual?"))return;
+      return confirmarSalida(n);}
     b.disabled=true;try{MN=await api("api_nvPaso",mnAbierta,paso,paso==="packing"?{bultos:($("#mnBu")||{}).value,obs:($("#mnOb")||{}).value}:{});
       toast(paso==="recibida"?"NV recibida: empieza a contar el tiempo":paso==="picking"?"Picking terminado: sigue con el packing":"NV terminada. ¡Bien!",3000);renderMis();}
     catch(e){b.disabled=false;toast(errMsg(e),4500);}});
