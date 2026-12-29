@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29w";
+const BUILD="2026-12-29x";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1583,8 +1583,8 @@ function dsDetalle(d){
       <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="ciPP" style="width:20px;height:20px"> Por pagar: lo paga el destinatario (no suma al gasto de Yagan)</label></div>
     <label class="f" id="ciNoW">Nombre de quien ${d.tipo==="Retira cliente"?"retira":"recibe"}<input id="ciNo"></label>
     <input type="hidden" id="ciRu"><span id="ciRuW" hidden></span>
-    <div id="ciFiW"><div class="eyebrow" style="margin-bottom:6px" id="ciDoT">1 · Guía o factura firmada por el cliente (obligatoria)</div><label class="btn ghost filebtn" style="width:100%">📄 <span id="ciDoL">Foto de la guía o factura firmada</span><input type="file" id="ciDo" accept="image/*" multiple hidden></label><div id="ciDoG" class="fgal"></div></div>
-    <div id="ciFoW"><label class="btn ghost filebtn" style="width:100%">📷 <span id="ciFoL">Tomar foto de respaldo</span><input type="file" id="ciFo" accept="image/*" multiple hidden></label><div id="ciFoG" class="fgal"></div></div>
+    <div id="ciFiW"><div class="eyebrow" style="margin-bottom:6px" id="ciDoT">1 · Guía o factura firmada por el cliente (obligatoria)</div><div style="display:flex;gap:8px"><label class="btn ghost filebtn" style="flex:1;min-width:0;white-space:normal;height:auto;min-height:50px;line-height:1.25">📷 <span id="ciDoL">Tomar foto de la guía o factura firmada</span><input type="file" id="ciDoC" accept="image/*" capture="environment" hidden></label><label class="btn ghost filebtn" style="flex:none;height:auto;min-height:50px">🖼️ Galería<input type="file" id="ciDo" accept="image/*" multiple hidden></label></div><div id="ciDoG" class="fgal"></div></div>
+    <div id="ciFoW"><div style="display:flex;gap:8px"><label class="btn ghost filebtn" style="flex:1;min-width:0;white-space:normal;height:auto;min-height:50px;line-height:1.25">📷 <span id="ciFoL">Tomar foto de respaldo</span><input type="file" id="ciFoC" accept="image/*" capture="environment" hidden></label><label class="btn ghost filebtn" style="flex:none;height:auto;min-height:50px">🖼️ Galería<input type="file" id="ciFo" accept="image/*" multiple hidden></label></div><div id="ciFoG" class="fgal"></div></div>
     <label class="f" id="ciMoW" hidden>Motivo<input id="ciMo" placeholder="Ej: cliente no estaba, dirección errónea"></label>
     <div class="err" id="ciErr"></div>
     <div class="actions"><button type="button" class="ghost" id="ciNo2">Cerrar</button><button class="primary" id="ciOk">Guardar</button></div>`:
@@ -1622,6 +1622,7 @@ function dsDetalle(d){
       // Documento firmado: más resolución para que se lea la firma y el folio
       sh.querySelector("#ciDo").onchange=e=>{[...e.target.files].forEach(f=>achica(f,1800,.8,u=>{docs.push(u);valOCR.push(0);pinta("#ciDoG",docs,"#ciDoL","Foto del documento","+ Agregar otra foto del documento");
           if(res1==="Dejado en courier"&&!(pre&&d.tracking))leerTrk(u,docs.length-1);}));e.target.value="";};
+      sh.querySelector("#ciFoC").onchange=sh.querySelector("#ciFo").onchange;sh.querySelector("#ciDoC").onchange=sh.querySelector("#ciDo").onchange;
       const leerTrk=async(foto,idx)=>{const msg=sh.querySelector("#ciTrMsg"),cand=sh.querySelector("#ciTrCand");msg.textContent="Leyendo los N° de seguimiento de la foto…";
         try{QUIET.add("api_despLeerTracking");const r=await api("api_despLeerTracking",foto,d.courier);QUIET.delete("api_despLeerTracking");
           if(r.valor){valOCR[idx]=r.valor;sh.querySelector("#ciVa").value=fmt(valOCR.reduce((a,b)=>a+(b||0),0));}
