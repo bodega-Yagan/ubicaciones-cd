@@ -629,7 +629,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29a";
+const BUILD="2026-12-29b";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1296,6 +1296,9 @@ $("#rpMes").onchange=loadDespRes;
 $("#rpExp").onclick=async()=>{const b=$("#rpExp");b.disabled=true;const tx=b.textContent;b.textContent="Generando planilla…";
   try{const r=await api("api_despExportar",$("#rpMes").value||rpMesAct());toast("Planilla lista: "+r.filas+" despachos",3000);let l=$("#rpLink");if(!l){l=document.createElement("a");l.id="rpLink";l.className="btn sm primary";l.target="_blank";l.rel="noopener";l.style.alignSelf="flex-start";b.after(l);}l.href=r.url;l.textContent="Abrir planilla "+($("#rpMes").value||"");}
   catch(e){toast(errMsg(e),4500);}finally{b.disabled=false;b.textContent=tx;}};
+const rutValido=r=>{r=String(r||"").toUpperCase().replace(/[^0-9K]/g,"");if(r.length<2)return false;const c=r.slice(0,-1),dv=r.slice(-1);let s=0,m=2;for(let i=c.length-1;i>=0;i--){s+=+c[i]*m;m=m===7?2:m+1;}const v=11-s%11;return dv===(v===11?"0":v===10?"K":String(v));};
+const ICO_NAV=`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path fill="currentColor" d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg>`;
+const ICO_PIN=`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px;margin-right:6px"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
 const dsDir=d=>{const a=(d.destino||"").trim();return a&&!/chile\s*$/i.test(a)?a+", Chile":a;};
 const gmNav=a=>"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(a);
 const wzNav=a=>"https://waze.com/ul?navigate=yes&q="+encodeURIComponent(a);
@@ -1303,7 +1306,7 @@ const gmBuscar=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURICo
 const dsLL=d=>{const la=Number(d.lat),ln=Number(d.lng);return d.lat!==""&&d.lat!=null&&isFinite(la)&&isFinite(ln)&&(la||ln)?[la,ln]:null;};
 function dsNavBtns(d){
   if(!DS_ABIERTO(d.estado))return "";
-  if(d.tipo==="Directo a cliente"&&d.destino)return `<div class="eyebrow">Cómo llegar</div><div style="display:flex;gap:8px"><a class="btn sm beam" style="flex:1;text-align:center" href="${esc(wzNav(dsDir(d)))}" target="_blank" rel="noopener">Ir con Waze</a><a class="btn sm primary" style="flex:1;text-align:center" href="${esc(gmNav(dsDir(d)))}" target="_blank" rel="noopener">Ir con Google Maps</a></div>`;
+  if(d.tipo==="Directo a cliente"&&d.destino)return `<div class="eyebrow">Cómo llegar</div><div style="display:flex;gap:8px"><a class="btn sm" href="${esc(wzNav(dsDir(d)))}" target="_blank" rel="noopener" style="flex:1;text-align:center;background:#33CCFF;color:#0b2a3a;border-color:#33CCFF;font-weight:700">${ICO_NAV}Ir con Waze</a><a class="btn sm" href="${esc(gmNav(dsDir(d)))}" target="_blank" rel="noopener" style="flex:1;text-align:center;background:#fff;color:#1a73e8;border:1.5px solid #1a73e8;font-weight:700">${ICO_PIN}Ir con Google Maps</a></div>`;
   if(d.tipo==="Courier")return `<a class="btn sm ghost" style="text-align:center" href="${esc(gmBuscar(d.courier+" sucursal"))}" target="_blank" rel="noopener">Buscar sucursal ${esc(d.courier)} cercana</a>`;
   return "";
 }
@@ -1496,6 +1499,8 @@ function dsDetalle(d){
       const gps=()=>new Promise(ok=>{if(!navigator.geolocation)return ok(null);navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>ok(null),{enableHighAccuracy:true,timeout:6000,maximumAge:60000});});
       sh.onsubmit=async e=>{e.preventDefault();const b=sh.querySelector("#ciOk");b.disabled=true;sh.querySelector("#ciErr").textContent="";
         try{const c=await gps(),ent=res1==="Entregado"||res1==="Retirado";
+          if(ent&&!sh.querySelector("#ciNo").value.trim())throw new Error("Escribe el nombre de quien "+(res1==="Retirado"?"retira":"recibe")+".");
+          if(ent&&!rutValido(sh.querySelector("#ciRu").value))throw new Error("Escribe un RUT válido de quien "+(res1==="Retirado"?"retira":"recibe")+".");
           if(ent&&!fotoDoc)throw new Error("Falta la foto de la guía o factura firmada por el cliente.");
           if(ent&&!foto)throw new Error("Falta la foto de los bultos entregados.");
           if(res1==="Dejado en courier"&&!foto)throw new Error("Falta la foto del comprobante del courier.");
