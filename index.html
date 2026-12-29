@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29z";
+const BUILD="2026-12-29za";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1866,7 +1866,7 @@ function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
   const col={"Por recibir":"#c0392b","En picking":"#d68910","En packing":"#1f4e8c","Terminada":"#1a7f4b"};
   const adm=S&&S.rol==="admin";
   box.innerHTML=`<div class="card" style="border:2px solid ${MN.some(n=>n.estado==="Por recibir")?"#c0392b":"var(--line)"}"><div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">${adm?"Notas de venta en picking (todas)":"Mis notas de venta"} · ${MN.filter(n=>n.estado!=="Terminada").length} por hacer</span>
-   <button type="button" class="sm primary" id="mnQR">📷 Escanear QR de la hoja</button></div>
+</div>
    <div class="rows">${MN.map(n=>{const ab=mnAbierta===n.nv,ck=mnChk(n.nv),hechas=(n.items||[]).filter((x,i)=>ck[i]).length;
     return `<div style="border-bottom:1px solid var(--line);padding:8px 0">
      <button type="button" class="row" data-mn="${esc(n.nv)}" style="width:100%;text-align:left;background:none;border:0;padding:0">
@@ -1888,15 +1888,6 @@ function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
         `<div class="banner" style="margin:0">✅ Terminada ${hm(n.packing)} · ${n.bultos?n.bultos+" bultos · ":""}tiempo total ${dur(n.recibida,n.packing)}</div>`}
      </div>`:""}</div>`;}).join("")}</div></div>`;
   box.querySelectorAll("[data-mn]").forEach(b=>b.onclick=()=>{mnAbierta=mnAbierta===b.dataset.mn?null:b.dataset.mn;renderMis();});
-  $("#mnQR").onclick=()=>openScanner("QR de la hoja de la NV",c=>{(async()=>{const s=String(c),abiertas=MN.filter(n=>n.estado!=="Terminada");
-      const n=abiertas.find(x=>new RegExp("(^|\\D)"+x.nv+"(\\D|$)").test(s))||(abiertas.length===1?abiertas[0]:null);
-      if(!n)return toast("Este QR no corresponde a "+(S.rol==="admin"?"las NV en picking":"tus NV")+": "+s.slice(0,40),5000);
-      {const m=/RS\s*(\d+)/i.exec(s);if(m)LS.set("ucd_rs_"+n.nv,m[1]);}
-      const paso=!n.recibida?"recibida":!n.picking?"picking":!n.packing?"packing":null;
-      if(!paso)return toast("La NV "+n.nv+" ya está terminada",3500);
-      if(paso==="packing"){mnAbierta=n.nv;renderMis();return toast("NV "+n.nv+": anota los bultos y toca Terminé el packing",4000);}
-      try{MN=await api("api_nvPaso",n.nv,paso,{});mnAbierta=n.nv;renderMis();toast(paso==="recibida"?"NV "+n.nv+" recibida: empieza el tiempo":"NV "+n.nv+": picking terminado, sigue con el packing",3500);}
-      catch(e){toast(errMsg(e),4500);}})();return {msg:"Leyendo…"};},false);
   box.querySelectorAll("[data-qrl]").forEach(b=>b.onclick=()=>qrLector(MN.find(x=>x.nv===mnAbierta)));
   box.querySelectorAll("[data-hoja]").forEach(b=>b.onclick=()=>imprimirHoja(MN.find(x=>x.nv===mnAbierta)));
   box.querySelectorAll("[data-ruta]").forEach(b=>b.onclick=()=>verRuta(MN.find(x=>x.nv===mnAbierta)));
