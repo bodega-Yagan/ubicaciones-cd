@@ -393,7 +393,7 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="beam" id="dsNuevo" style="flex:1">Nuevo despacho</button><button type="button" class="primary" id="dsSalida" style="flex:1" hidden>Marcar salida</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost" id="dsRuta" style="flex:1" hidden>Ruta del día</button><button type="button" class="ghost" id="dsMapa" style="flex:1" hidden>Mapa de entregas</button></div>
       <div class="rows" id="dsList"><div class="empty">Cargando…</div></div>
-      <div class="hint">Directo a cliente y courier: los prepara bodega, el chofer marca la salida y cierra con foto, firma o N° de seguimiento. Retira cliente: cualquier operario lo cierra con nombre, RUT, firma y foto.</div>
+      <div class="hint">Directo a cliente y courier: los prepara bodega, el chofer marca la salida y cierra con la foto de la guía o factura firmada y de los bultos (o el comprobante del courier). Retira cliente: cualquier operario lo cierra igual, con nombre, RUT y las dos fotos.</div>
     </div>
     <div class="card" id="dsResCard" hidden>
       <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">Reportes de despachos</span>
@@ -629,7 +629,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-28j";
+const BUILD="2026-12-29a";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1438,7 +1438,7 @@ function dsDetalle(d){
     <div class="s">${esc(d.tipo)} · ${dsDest(d)}${d.bultos?" · "+d.bultos+" bultos":""}${d.docs?" · "+esc(d.docs):""}</div>${d.obs?`<div class="s">${esc(d.obs)}</div>`:""}<div class="s">Aviso a: ${esc(["bodega@yagandepot.cl",d.mailVend,d.mailCli].filter(Boolean).join(", "))}</div>
     <div>${dsTag(d)} <span class="hint">Preparado ${fmtDate(d.creado)} por ${esc(d.creadoPor)}${d.salida?" · salió "+fmtDate(d.salida)+" ("+esc(d.vehiculo)+", "+esc(d.chofer)+")":""}</span></div>
     ${!ab?`<div class="banner">${esc(d.estado)} ${fmtDate(d.cierre)}${d.tracking?"<br>Seguimiento: <b>"+dsTrk(d)+"</b>"+(dsLink(d)?" <span class='hint'>(toca para ver el estado en "+esc(d.courier)+")</span>":""):""}${d.recibe?"<br>"+(d.tipo==="Retira cliente"?"Retiró":"Recibió")+": <b>"+esc(d.recibe)+"</b> "+esc(d.rutRecibe):""}${d.valor?"<br>Valor del envío: <b>$"+fmt(d.valor)+"</b>":""}${d.entDestino?"<br>Entregado en destino: <b>"+fmtDate(d.entDestino).slice(0,5)+"</b> ("+d.diasCourier+" día"+(d.diasCourier===1?"":"s")+" en el courier)":""}<br>Cerrado por ${esc(d.cerradoPor)}${d.aviso?"<br><span class='hint'>"+esc(d.aviso)+"</span>":""}
-      ${d.foto?`<br><a href="${esc(d.foto)}" target="_blank" rel="noopener">Ver foto</a>`:""}${d.firma?` · <a href="${esc(d.firma)}" target="_blank" rel="noopener">Ver firma</a>`:""}</div>`:""}
+      ${d.firma?`<br><a href="${esc(d.firma)}" target="_blank" rel="noopener">Ver documento firmado</a>`:""}${d.foto?`${d.firma?" · ":"<br>"}<a href="${esc(d.foto)}" target="_blank" rel="noopener">${d.tipo==="Courier"?"Ver comprobante":"Ver foto de bultos"}</a>`:""}</div>`:""}
     ${d.motivo?`<div class="s" style="color:var(--warn)">${esc(d.motivo)}</div>`:""}
     ${(d.estado==="Dejado en courier"||d.estado==="Entregado por courier")&&DS.puedeChofer?`<div class="card" style="padding:12px"><div class="eyebrow">¿El courier ya lo entregó en destino?</div>
       <div style="display:flex;gap:8px;align-items:flex-end"><label class="f" style="flex:1">Fecha de entrega en destino<input type="date" id="ceFe" value="${new Date().toISOString().slice(0,10)}"></label><button type="button" class="sm primary" id="ceOk" style="height:46px">Guardar</button></div>
@@ -1452,7 +1452,7 @@ function dsDetalle(d){
       <label class="f" style="margin-top:8px">Valor del envío ($)<input id="ciVa" inputmode="numeric" placeholder="Se lee de la boleta del courier"></label></div>
     <label class="f" id="ciNoW">Nombre de quien ${d.tipo==="Retira cliente"?"retira":"recibe"}<input id="ciNo"></label>
     <label class="f" id="ciRuW">RUT<input id="ciRu" placeholder="12.345.678-9" autocapitalize="characters"></label>
-    <div id="ciFiW"><div class="eyebrow" style="margin-bottom:6px">Firma</div><canvas id="ciFi" style="width:100%;height:170px;border:1.5px dashed var(--line);border-radius:10px;touch-action:none;background:#fff"></canvas><button type="button" class="sm ghost" id="ciFiB" style="margin-top:6px">Borrar firma</button></div>
+    <div id="ciFiW"><div class="eyebrow" style="margin-bottom:6px">1 · Guía o factura firmada por el cliente (obligatoria)</div><label class="btn ghost filebtn" style="width:100%">📄 <span id="ciDoL">Foto de la guía o factura firmada</span><input type="file" id="ciDo" accept="image/*" capture="environment" hidden></label><img id="ciDoP" alt="" style="max-width:100%;border-radius:10px;margin-top:6px" hidden></div>
     <div id="ciFoW"><label class="btn ghost filebtn" style="width:100%">📷 <span id="ciFoL">Tomar foto de respaldo</span><input type="file" id="ciFo" accept="image/*" capture="environment" hidden></label><img id="ciFoP" alt="" style="max-width:100%;border-radius:10px;margin-top:6px" hidden></div>
     <label class="f" id="ciMoW" hidden>Motivo<input id="ciMo" placeholder="Ej: cliente no estaba, dirección errónea"></label>
     <div class="err" id="ciErr"></div>
@@ -1469,27 +1469,21 @@ function dsDetalle(d){
       const ce=sh.querySelector("#ceOk");if(ce)ce.onclick=async()=>{try{const r=await api("api_despCourierEntregado",d.id,sh.querySelector("#ceFe").value);closeSheet();toast("Guardado"+(r.dias!==""?": "+r.dias+" días en el courier":""),3500);loadDesp();}catch(x){toast(errMsg(x),4000);}};
       const an=sh.querySelector("#ciAn");if(an)an.onclick=async()=>{const m=prompt("Motivo de la anulación");if(m===null)return;try{await api("api_despAnular",d.id,m);closeSheet();toast("Despacho anulado");loadDesp();}catch(x){toast(errMsg(x),4000);}};
       if(!(ab&&puede))return;
-      let res1=res[0],foto="",firmado=false;
+      let res1=res[0],foto="",fotoDoc="";
       const vis=()=>{const ent=res1==="Entregado"||res1==="Retirado",no=res1==="No entregado";
         sh.querySelector("#ciTrW").hidden=res1!=="Dejado en courier";sh.querySelector("#ciNoW").hidden=!ent;sh.querySelector("#ciRuW").hidden=!ent;
         sh.querySelector("#ciFiW").hidden=!ent;sh.querySelector("#ciFoW").hidden=no;sh.querySelector("#ciMoW").hidden=!no;
-        sh.querySelector("#ciFoL").textContent=res1==="Dejado en courier"?"Foto del comprobante del courier":"Tomar foto de respaldo";};
+        sh.querySelector("#ciFoL").textContent=foto?"Cambiar foto":res1==="Dejado en courier"?"Foto del comprobante del courier":"2 · Foto de los bultos entregados (obligatoria)";
+        sh.querySelector("#ciFoW").querySelector(".btn").firstChild.textContent=ent?"📦 ":"📷 ";};
       sh.querySelector("#ciRes").onclick=e=>{const b=e.target.closest("button");if(!b)return;res1=b.dataset.r;sh.querySelector("#ciRes").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));vis();};
       vis();
-      // Firma
-      const cv=sh.querySelector("#ciFi"),ctx=cv.getContext("2d");
-      const fit=()=>{const r=cv.getBoundingClientRect();cv.width=Math.round(r.width*2);cv.height=Math.round(r.height*2);ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#111";};
-      setTimeout(fit,50);let dib=false;
-      const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];};
-      cv.onpointerdown=e=>{dib=true;cv.setPointerCapture(e.pointerId);const [x,y]=pt(e);ctx.beginPath();ctx.moveTo(x,y);};
-      cv.onpointermove=e=>{if(!dib)return;const [x,y]=pt(e);ctx.lineTo(x,y);ctx.stroke();firmado=true;};
-      cv.onpointerup=cv.onpointercancel=()=>{dib=false;};
-      sh.querySelector("#ciFiB").onclick=()=>{ctx.clearRect(0,0,cv.width,cv.height);firmado=false;};
       // Foto (se achica a 1280 px para que suba rápido)
-      sh.querySelector("#ciFo").onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
-        img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-          c.getContext("2d").drawImage(img,0,0,c.width,c.height);foto=c.toDataURL("image/jpeg",.72);URL.revokeObjectURL(u);const p=sh.querySelector("#ciFoP");p.src=foto;p.hidden=false;sh.querySelector("#ciFoL").textContent="Cambiar foto";
-          if(res1==="Dejado en courier")leerTrk();};img.src=u;};
+      const achica=(f,max,q,cb)=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+          c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL("image/jpeg",q));};img.src=u;};
+      sh.querySelector("#ciFo").onchange=e=>{const f=e.target.files[0];if(!f)return;achica(f,1280,.72,u=>{foto=u;const p=sh.querySelector("#ciFoP");p.src=foto;p.hidden=false;sh.querySelector("#ciFoL").textContent="Cambiar foto";
+          if(res1==="Dejado en courier")leerTrk();});};
+      // Documento firmado: más resolución para que se lea la firma y el folio
+      sh.querySelector("#ciDo").onchange=e=>{const f=e.target.files[0];if(!f)return;achica(f,1800,.8,u=>{fotoDoc=u;const p=sh.querySelector("#ciDoP");p.src=fotoDoc;p.hidden=false;sh.querySelector("#ciDoL").textContent="Cambiar foto del documento";});};
       const leerTrk=async()=>{const msg=sh.querySelector("#ciTrMsg"),cand=sh.querySelector("#ciTrCand");msg.textContent="Leyendo el N° de seguimiento de la foto…";cand.innerHTML="";
         try{QUIET.add("api_despLeerTracking");const r=await api("api_despLeerTracking",foto,d.courier);QUIET.delete("api_despLeerTracking");
           if(r.valor&&!sh.querySelector("#ciVa").value.trim())sh.querySelector("#ciVa").value=fmt(r.valor);
@@ -1502,9 +1496,11 @@ function dsDetalle(d){
       const gps=()=>new Promise(ok=>{if(!navigator.geolocation)return ok(null);navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>ok(null),{enableHighAccuracy:true,timeout:6000,maximumAge:60000});});
       sh.onsubmit=async e=>{e.preventDefault();const b=sh.querySelector("#ciOk");b.disabled=true;sh.querySelector("#ciErr").textContent="";
         try{const c=await gps(),ent=res1==="Entregado"||res1==="Retirado";
-          if(ent&&!firmado)throw new Error("Falta la firma.");
+          if(ent&&!fotoDoc)throw new Error("Falta la foto de la guía o factura firmada por el cliente.");
+          if(ent&&!foto)throw new Error("Falta la foto de los bultos entregados.");
+          if(res1==="Dejado en courier"&&!foto)throw new Error("Falta la foto del comprobante del courier.");
           const o={tracking:sh.querySelector("#ciTr").value.trim(),recibe:sh.querySelector("#ciNo").value.trim(),rutRecibe:sh.querySelector("#ciRu").value.trim(),
-            foto:res1==="No entregado"?"":foto,firma:ent?cv.toDataURL("image/png"):"",motivo:sh.querySelector("#ciMo").value.trim(),valor:sh.querySelector("#ciVa").value.trim(),lat:c?c.latitude:null,lng:c?c.longitude:null};
+            foto:res1==="No entregado"?"":foto,fotoDoc:ent?fotoDoc:"",motivo:sh.querySelector("#ciMo").value.trim(),valor:sh.querySelector("#ciVa").value.trim(),lat:c?c.latitude:null,lng:c?c.longitude:null};
           const r=await api("api_despCerrar",d.id,res1,o);closeSheet();beep(true);toast(res1==="No entregado"?"Queda para otra salida":"Despacho cerrado"+(r&&/^Enviado/.test(r.aviso||"")?" · correo enviado":""),3500);loadDesp();}
         catch(x){sh.querySelector("#ciErr").textContent=errMsg(x);b.disabled=false;}};
     });
