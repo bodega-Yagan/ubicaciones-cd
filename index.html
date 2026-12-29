@@ -649,7 +649,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29s";
+const BUILD="2026-12-29t";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1756,7 +1756,10 @@ let MN=[],mnAbierta=null,mnTic=null;
 const hm=t=>t?new Date(t).toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit"}):"";
 const dur=(a,b)=>{if(!a)return"";const m=Math.max(0,Math.round(((b||Date.now())-a)/6e4));return m<60?m+" min":Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min";};
 const mnChk=nv=>LS.get("ucd_mnchk_"+nv,{});
-function renderMis(){const box=$("#mnBox");if(!MN.length){box.innerHTML="";return;}
+let MNERR="";
+function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
+  if(MNERR){box.innerHTML=`<div class="card" style="border:2px solid #c0392b"><div class="eyebrow">Notas de venta en picking</div><div class="empty">${/no permitida/i.test(MNERR)?"Falta instalar el Codigo.gs nuevo en Ubicaciones CD (y hacer Nueva versión).":esc(MNERR)}</div></div>`;return;}
+  if(!MN.length){box.innerHTML=adm0?`<div class="card"><div class="eyebrow">Notas de venta en picking (todas)</div><div class="empty">No hay NV con pickeador asignado. Asígnalo en el menú Pantalla.</div></div>`:"";return;}
   const col={"Por recibir":"#c0392b","En picking":"#d68910","En packing":"#1f4e8c","Terminada":"#1a7f4b"};
   const adm=S&&S.rol==="admin";
   box.innerHTML=`<div class="card" style="border:2px solid ${MN.some(n=>n.estado==="Por recibir")?"#c0392b":"var(--line)"}"><div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">${adm?"Notas de venta en picking (todas)":"Mis notas de venta"} · ${MN.filter(n=>n.estado!=="Terminada").length} por hacer</span>
@@ -1797,7 +1800,7 @@ function renderMis(){const box=$("#mnBox");if(!MN.length){box.innerHTML="";retur
     catch(e){b.disabled=false;toast(errMsg(e),4500);}});
   clearInterval(mnTic);mnTic=setInterval(()=>document.querySelectorAll("[data-mtic]").forEach(el=>el.textContent=dur(+el.dataset.mtic)),30000);
 }
-async function loadMis(){try{QUIET.add("api_misNV");MN=await api("api_misNV");}catch(e){MN=[];}finally{QUIET.delete("api_misNV");}
+async function loadMis(){MNERR="";try{QUIET.add("api_misNV");MN=await api("api_misNV");}catch(e){MN=[];MNERR=errMsg(e);}finally{QUIET.delete("api_misNV");}
   if(mnAbierta===null){const p=MN.find(n=>n.estado!=="Terminada");if(p&&p.estado!=="Por recibir")mnAbierta=p.nv;}renderMis();}
 async function loadInicio(quiet){loadMis();
   const ck="ucd_cache_ini_"+(S&&S.correo);
