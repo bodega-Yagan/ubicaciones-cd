@@ -393,7 +393,7 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="beam" id="dsNuevo" style="flex:1">Nuevo despacho</button><button type="button" class="primary" id="dsSalida" style="flex:1" hidden>Marcar salida</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost" id="dsRuta" style="flex:1" hidden>Ruta del día</button><button type="button" class="ghost" id="dsMapa" style="flex:1" hidden>Mapa de entregas</button></div>
       <div class="rows" id="dsList"><div class="empty">Cargando…</div></div>
-      <div class="hint">Directo a cliente y courier: los prepara bodega, el chofer marca la salida y cierra con la foto de la guía o factura firmada y de los bultos (o el comprobante del courier). Retira cliente: cualquier operario lo cierra igual, con nombre, RUT y las dos fotos.</div>
+      <div class="hint">Directo a cliente y courier: los prepara bodega, el chofer marca la salida y cierra con la foto de la guía o factura firmada y de los bultos (o el comprobante del courier). Retira cliente: cualquier operario lo cierra igual, con el nombre de quien retira y las dos fotos.</div>
     </div>
     <div class="card" id="dsResCard" hidden>
       <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">Reportes de despachos</span>
@@ -629,7 +629,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29b";
+const BUILD="2026-12-29c";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1454,7 +1454,7 @@ function dsDetalle(d){
       <div class="hint" id="ciTrMsg"></div><div id="ciTrCand" style="display:flex;gap:6px;flex-wrap:wrap"></div>
       <label class="f" style="margin-top:8px">Valor del envío ($)<input id="ciVa" inputmode="numeric" placeholder="Se lee de la boleta del courier"></label></div>
     <label class="f" id="ciNoW">Nombre de quien ${d.tipo==="Retira cliente"?"retira":"recibe"}<input id="ciNo"></label>
-    <label class="f" id="ciRuW">RUT<input id="ciRu" placeholder="12.345.678-9" autocapitalize="characters"></label>
+    <input type="hidden" id="ciRu"><span id="ciRuW" hidden></span>
     <div id="ciFiW"><div class="eyebrow" style="margin-bottom:6px">1 · Guía o factura firmada por el cliente (obligatoria)</div><label class="btn ghost filebtn" style="width:100%">📄 <span id="ciDoL">Foto de la guía o factura firmada</span><input type="file" id="ciDo" accept="image/*" capture="environment" hidden></label><img id="ciDoP" alt="" style="max-width:100%;border-radius:10px;margin-top:6px" hidden></div>
     <div id="ciFoW"><label class="btn ghost filebtn" style="width:100%">📷 <span id="ciFoL">Tomar foto de respaldo</span><input type="file" id="ciFo" accept="image/*" capture="environment" hidden></label><img id="ciFoP" alt="" style="max-width:100%;border-radius:10px;margin-top:6px" hidden></div>
     <label class="f" id="ciMoW" hidden>Motivo<input id="ciMo" placeholder="Ej: cliente no estaba, dirección errónea"></label>
@@ -1500,7 +1500,6 @@ function dsDetalle(d){
       sh.onsubmit=async e=>{e.preventDefault();const b=sh.querySelector("#ciOk");b.disabled=true;sh.querySelector("#ciErr").textContent="";
         try{const c=await gps(),ent=res1==="Entregado"||res1==="Retirado";
           if(ent&&!sh.querySelector("#ciNo").value.trim())throw new Error("Escribe el nombre de quien "+(res1==="Retirado"?"retira":"recibe")+".");
-          if(ent&&!rutValido(sh.querySelector("#ciRu").value))throw new Error("Escribe un RUT válido de quien "+(res1==="Retirado"?"retira":"recibe")+".");
           if(ent&&!fotoDoc)throw new Error("Falta la foto de la guía o factura firmada por el cliente.");
           if(ent&&!foto)throw new Error("Falta la foto de los bultos entregados.");
           if(res1==="Dejado en courier"&&!foto)throw new Error("Falta la foto del comprobante del courier.");
