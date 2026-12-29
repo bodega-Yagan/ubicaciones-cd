@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29y";
+const BUILD="2026-12-29z";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1753,6 +1753,21 @@ ${filas?`<table><thead><tr><th>#</th><th>Ubicación</th><th>Código</th><th>Desc
 function ok(){try{new QRCode(document.getElementById("qr"),{text:${JSON.stringify(qr)},width:300,height:300,correctLevel:QRCode.CorrectLevel.M});setTimeout(()=>print(),500);}catch(x){fb();}}<\/script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" onload="ok()" onerror="fb()"><\/script></body></html>`);
   w.document.close();}
+// QR igual al de la hoja de ControlERP ("NV2227|RS2211") para pasar el celular por el lector de cierre
+let QRLIB=null;
+const cargaQR=()=>QRLIB||(QRLIB=new Promise((ok,no)=>{if(window.QRCode)return ok();const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";s.onload=ok;s.onerror=()=>{QRLIB=null;no();};document.head.appendChild(s);}));
+function qrLector(n){if(!n)return;
+  sheet(`<h2>QR para el lector · NV ${esc(n.nv)}</h2>
+    <label class="f">N° de reserva (RS) de ControlERP<input id="qlRs" inputmode="numeric" placeholder="Ej: 2211" value="${esc(n.reserva||LS.get("ucd_rs_"+n.nv,"")||"")}"></label>
+    <div class="hint" style="margin-top:0">Sube el brillo del celular al máximo y acerca la pantalla al lector, igual que la hoja.</div>
+    <div id="qlBox" style="background:#fff;border-radius:12px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:8px"><div id="qlQR" style="width:260px;height:260px"></div><div id="qlTx" class="mono" style="color:#000;font-weight:700"></div></div>
+    <div class="actions"><button type="button" class="primary" id="qlCerrar">Cerrar</button></div>`,sh=>{
+    const dib=async()=>{const rs=sh.querySelector("#qlRs").value.replace(/\D/g,""),tx="NV"+n.nv+(rs?"|RS"+rs:""),el=sh.querySelector("#qlQR");
+      LS.set("ucd_rs_"+n.nv,rs);sh.querySelector("#qlTx").textContent=tx;
+      if(!rs){el.innerHTML='<div class="empty" style="color:#555">Escribe el N° de reserva para dibujar el QR.</div>';return;}
+      try{await cargaQR();el.innerHTML="";new QRCode(el,{text:tx,width:260,height:260,correctLevel:QRCode.CorrectLevel.M});}
+      catch(e){el.innerHTML='<img alt="QR" width="260" height="260" src="https://api.qrserver.com/v1/create-qr-code/?size=520x520&data='+encodeURIComponent(tx)+'">';}};
+    sh.querySelector("#qlRs").oninput=dib;sh.querySelector("#qlCerrar").onclick=closeSheet;dib();});}
 let MAPA=null;
 // Paradas de la ruta: cada ubicación de cada producto es una parada (ej.: funda en PK y placa en BC)
 function rutaParadas(items){const S=[];(items||[]).forEach((x,i)=>{const segs=String(x.u||"").split(/·|\||;/);let any=false;
@@ -1859,6 +1874,7 @@ function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
       <span class="pill" style="background:${col[n.estado]};color:#fff;white-space:nowrap">${esc(n.estado)}</span></button>
      ${ab?`<div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
       <div class="hint" style="margin:0">${n.recibida?"Recibida "+hm(n.recibida):"Asignada "+hm(n.asignada)}${n.picking?" · picking "+dur(n.recibida,n.picking):n.recibida?" · picking en curso: <b data-mtic='"+n.recibida+"'>"+dur(n.recibida)+"</b>":""}${n.packing?" · packing "+dur(n.picking,n.packing)+" · <b>total "+dur(n.recibida,n.packing)+"</b>":n.picking?" · packing en curso: <b data-mtic='"+n.picking+"'>"+dur(n.picking)+"</b>":""}</div>
+      <button type="button" class="sm primary" data-qrl="1" style="align-self:flex-start">📱 Mostrar QR para el lector de cierre</button>
       ${adm?`<button type="button" class="sm" data-hoja="1" style="align-self:flex-start">🖨️ Imprimir hoja con QR</button>`:""}
       ${n.items&&n.items.length?`<button type="button" class="sm ghost" data-ruta="1" style="align-self:flex-start">🗺️ Ver ruta de picking en el CD</button>
        <div class="rows">${rutaOrden(n.items).map(({x,i},j)=>`<label class="row" style="gap:10px;align-items:flex-start;${ck[i]?"opacity:.45;text-decoration:line-through":""}">
@@ -1875,11 +1891,13 @@ function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
   $("#mnQR").onclick=()=>openScanner("QR de la hoja de la NV",c=>{(async()=>{const s=String(c),abiertas=MN.filter(n=>n.estado!=="Terminada");
       const n=abiertas.find(x=>new RegExp("(^|\\D)"+x.nv+"(\\D|$)").test(s))||(abiertas.length===1?abiertas[0]:null);
       if(!n)return toast("Este QR no corresponde a "+(S.rol==="admin"?"las NV en picking":"tus NV")+": "+s.slice(0,40),5000);
+      {const m=/RS\s*(\d+)/i.exec(s);if(m)LS.set("ucd_rs_"+n.nv,m[1]);}
       const paso=!n.recibida?"recibida":!n.picking?"picking":!n.packing?"packing":null;
       if(!paso)return toast("La NV "+n.nv+" ya está terminada",3500);
       if(paso==="packing"){mnAbierta=n.nv;renderMis();return toast("NV "+n.nv+": anota los bultos y toca Terminé el packing",4000);}
       try{MN=await api("api_nvPaso",n.nv,paso,{});mnAbierta=n.nv;renderMis();toast(paso==="recibida"?"NV "+n.nv+" recibida: empieza el tiempo":"NV "+n.nv+": picking terminado, sigue con el packing",3500);}
       catch(e){toast(errMsg(e),4500);}})();return {msg:"Leyendo…"};},false);
+  box.querySelectorAll("[data-qrl]").forEach(b=>b.onclick=()=>qrLector(MN.find(x=>x.nv===mnAbierta)));
   box.querySelectorAll("[data-hoja]").forEach(b=>b.onclick=()=>imprimirHoja(MN.find(x=>x.nv===mnAbierta)));
   box.querySelectorAll("[data-ruta]").forEach(b=>b.onclick=()=>verRuta(MN.find(x=>x.nv===mnAbierta)));
   box.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{const k=mnChk(mnAbierta);k[c.dataset.ck]=c.checked;LS.set("ucd_mnchk_"+mnAbierta,k);renderMis();});
