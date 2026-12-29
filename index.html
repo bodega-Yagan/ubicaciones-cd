@@ -629,7 +629,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29d";
+const BUILD="2026-12-29f";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1261,8 +1261,11 @@ async function loadDesp(){
   try{DS=await api("api_despLista",7);if(DS.admin)loadDespRes();$("#dsSalida").hidden=!DS.puedeChofer;$("#dsRuta").hidden=!DS.puedeChofer;$("#dsMapa").hidden=!DS.admin;$("#dsQuien").textContent=DS.puedeChofer?"Chofer / administrador":"";renderDesp();}
   catch(e){$("#dsList").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}
 }
-function dsLink(d){const t=DS&&DS.links&&DS.links[d.courier];return t&&d.tracking?t.replace('{n}',encodeURIComponent(d.tracking)):'';}
-function dsTrk(d){const u=dsLink(d);return u?`<a href="${esc(u)}" target="_blank" rel="noopener" class="mono" data-copy="${esc(d.tracking)}">${esc(d.tracking)}</a>`:`<span class="mono">${esc(d.tracking)}</span>`;}
+// Etiqueta Blue Express: el código de arriba es largo (28 dígitos) y trae el N° de seguimiento adentro (25xxxxxxxx).
+const trkNorm=c=>{c=String(c||"").replace(/\s+/g,"");if(/^\d{16,}$/.test(c)){const m=c.match(/2[45]\d{8}/);if(m)return m[0];}return c;};
+const trkList=s=>[...new Set(String(s||"").split(/[\s,;]+/).filter(Boolean))];
+function dsLink(d,n){const t=DS&&DS.links&&DS.links[d.courier],x=n||trkList(d.tracking)[0];return t&&x?t.replace('{n}',encodeURIComponent(x)):'';}
+function dsTrk(d){return trkList(d.tracking).map(n=>{const u=dsLink(d,n);return u?`<a href="${esc(u)}" target="_blank" rel="noopener" class="mono" data-copy="${esc(n)}">${esc(n)}</a>`:`<span class="mono">${esc(n)}</span>`;}).join(", ");}
 const rpMesAct=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");};
 const num=v=>v==null||v===""?"–":String(v).replace(".",",");
 const pesos=v=>v?"$"+fmt(Math.round(v)):"–";
@@ -1386,9 +1389,13 @@ async function dsNuevo(){
       <div class="hint" style="margin:0"><b id="dnPreC"></b> se paga en línea: ingresa el N° de seguimiento y el valor pagado. En la entrega solo se firma la guía de despacho.</div>
       <label class="btn ghost filebtn" style="width:100%">🧾 <span id="dnPreL">Foto o captura de la etiqueta / pago (lee el N° solo)</span><input type="file" id="dnPreF" accept="image/*" hidden></label>
       <div class="hint" id="dnPreMsg" style="margin:0"></div>
-      <label class="f">N° de seguimiento<input id="dnTrk" class="mono" inputmode="numeric" autocomplete="off" placeholder="Lo lee de la foto o escanéalo"></label>
-      <button type="button" class="sm ghost" id="dnTrkScan" style="align-self:flex-start">Escanear código de barras de la etiqueta</button>
-      <label class="f">Valor pagado ($)<input id="dnVal" inputmode="numeric" autocomplete="off" placeholder="Ej: 5.990"></label>
+      <div class="eyebrow" style="margin:0">N° de seguimiento <span id="dnTrkN"></span></div>
+      <div id="dnTrkL" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div id="dnTrkC" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sm primary" id="dnTrkScan">📷 Escanear etiquetas (una tras otra)</button><button type="button" class="sm ghost" id="dnTrkAdd">+ Agregar N° de seguimiento</button></div>
+      <div class="hint" style="margin:0" id="dnTrkHint">Blue Express trae un N° por bulto: escanea la etiqueta de cada bulto o agrégalos a mano.</div>
+       <label class="f">Valor total pagado ($, suma de todos los bultos)<input id="dnVal" inputmode="numeric" autocomplete="off" placeholder="Ej: 5.990"></label>
+      <button type="button" class="sm ghost" id="dnValX" style="align-self:flex-start" hidden></button>
     </div>
     <label class="f" id="dnDestW"><span id="dnDestL">Dirección de entrega</span><input id="dnDest" placeholder="Calle, número, comuna"></label>
     <label class="f">Bultos<input id="dnBul" type="number" inputmode="numeric" min="0" value="1"></label>
@@ -1422,17 +1429,35 @@ async function dsNuevo(){
       let etq="";const esPre=()=>tipo==="Courier"&&(DS.prepago||[]).includes(sh.querySelector("#dnCour").value);
       const preVis=()=>{const w=sh.querySelector("#dnPreW");w.hidden=!esPre();w.style.display=esPre()?"flex":"none";sh.querySelector("#dnPreC").textContent=sh.querySelector("#dnCour").value;};
       sh.querySelector("#dnCour").onchange=preVis;preVis();
-      sh.querySelector("#dnTrkScan").onclick=()=>openScanner("N° de seguimiento",c=>{sh.querySelector("#dnTrk").value=String(c).trim();sh.querySelector("#dnPreMsg").textContent="Leído del código de barras.";return {msg:c};},false);
+      const trkL=sh.querySelector("#dnTrkL");
+      const trkVals=()=>[...trkL.querySelectorAll("input")].map(i=>i.value.replace(/\s+/g,"")).filter(Boolean);
+      const trkCuenta=()=>{const n=trkVals().length;sh.querySelector("#dnTrkN").textContent=n?`(${n} bulto${n>1?"s":""})`:"";const b=sh.querySelector("#dnBul");if(n>(Number(b.value)||0))b.value=n;
+        sh.querySelectorAll("#dnTrkC [data-c]").forEach(x=>{if(trkVals().includes(x.dataset.c))x.remove();});
+        const vx=sh.querySelector("#dnValX"),v=Number(sh.querySelector("#dnVal").value.replace(/\D/g,""))||0;vx.hidden=!(n>1&&v);vx.textContent=`Si ${v?"$"+fmt(v):"el valor"} es por bulto: × ${n} = $${fmt(v*n)}`;};
+      const trkAdd=(v="",foco=false)=>{v=String(v).replace(/\s+/g,"");if(v&&trkVals().includes(v))return false;
+        const vac=[...trkL.querySelectorAll("input")].find(i=>!i.value.trim());if(v&&vac){vac.value=v;trkCuenta();return true;}
+        const r=document.createElement("div");r.style.cssText="display:flex;gap:6px;align-items:center";
+        r.innerHTML=`<span class="hint" style="margin:0;min-width:22px">${trkL.children.length+1}.</span><input class="mono" inputmode="numeric" autocomplete="off" placeholder="N° de seguimiento" style="flex:1"><button type="button" class="sm ghost" aria-label="Quitar">✕</button>`;
+        const inp=r.querySelector("input");inp.value=v;inp.oninput=trkCuenta;
+        r.querySelector("button").onclick=()=>{r.remove();[...trkL.children].forEach((x,i)=>x.querySelector("span").textContent=(i+1)+".");if(!trkL.children.length)trkAdd();trkCuenta();};
+        trkL.appendChild(r);if(foco)inp.focus();trkCuenta();return true;};
+      trkAdd();
+      sh.querySelector("#dnVal").oninput=trkCuenta;
+      sh.querySelector("#dnValX").onclick=()=>{const v=Number(sh.querySelector("#dnVal").value.replace(/\D/g,""))||0;sh.querySelector("#dnVal").value=fmt(v*trkVals().length);sh.querySelector("#dnValX").hidden=true;};
+      sh.querySelector("#dnTrkAdd").onclick=()=>trkAdd("",true);
+      sh.querySelector("#dnTrkScan").onclick=()=>openScanner("Etiquetas Blue Express",c=>{c=trkNorm(c);const ok=trkAdd(c);beep(ok);return {msg:ok?`${trkVals().length} etiqueta${trkVals().length>1?"s":""} leída${trkVals().length>1?"s":""} · ${c}`:"Ya estaba: "+c};},true);
       sh.querySelector("#dnPreF").onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
         img.onload=async()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
           etq=c.toDataURL("image/jpeg",.78);sh.querySelector("#dnPreL").textContent="Cambiar foto de la etiqueta / pago";const msg=sh.querySelector("#dnPreMsg");msg.textContent="Leyendo N° de seguimiento y valor…";
           try{QUIET.add("api_despLeerTracking");const r=await api("api_despLeerTracking",etq,sh.querySelector("#dnCour").value);QUIET.delete("api_despLeerTracking");
-            if(r.tracking&&!sh.querySelector("#dnTrk").value.trim())sh.querySelector("#dnTrk").value=r.tracking;
-            if(r.valor&&!sh.querySelector("#dnVal").value.trim())sh.querySelector("#dnVal").value=fmt(r.valor);
-            msg.textContent=r.tracking?"Revisa que el N° y el valor coincidan con la etiqueta o el pago.":"No pude leer el N°: escanea la etiqueta o escríbelo.";}
+            if(r.tracking)trkAdd(r.tracking);
+            const ch=sh.querySelector("#dnTrkC");ch.innerHTML=(r.candidatos||[]).filter(n=>!trkVals().includes(n)).map(n=>`<button type="button" class="sm ghost mono" data-c="${esc(n)}">+ ${esc(n)}</button>`).join("");
+            ch.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{trkAdd(b.dataset.c);b.remove();});
+            if(r.valor&&!sh.querySelector("#dnVal").value.trim())sh.querySelector("#dnVal").value=fmt(r.valor);trkCuenta();
+            msg.textContent=r.tracking?"Revisa los N° y el valor. Si la pantalla trae más números, tócalos abajo para agregarlos.":"No pude leer el N°: escanea las etiquetas o escríbelos.";}
           catch(x){QUIET.delete("api_despLeerTracking");msg.textContent="No pude leer la foto: "+errMsg(x);}};img.src=u;};
       sh.querySelector("#dnNo").onclick=closeSheet;
-      sh.onsubmit=async e=>{e.preventDefault();const o={tipo,tracking:esPre()?sh.querySelector("#dnTrk").value.trim():"",valor:esPre()?sh.querySelector("#dnVal").value.trim():"",etiqueta:esPre()?etq:"",nv:elegida?elegida.nv:"",docs:elegida?elegida.docs:"",rut:elegida?elegida.rut:"",cliente:sh.querySelector("#dnCli").value.trim(),
+      sh.onsubmit=async e=>{e.preventDefault();const o={tipo,tracking:esPre()?trkVals().join(", "):"",valor:esPre()?sh.querySelector("#dnVal").value.trim():"",etiqueta:esPre()?etq:"",nv:elegida?elegida.nv:"",docs:elegida?elegida.docs:"",rut:elegida?elegida.rut:"",cliente:sh.querySelector("#dnCli").value.trim(),
         courier:sh.querySelector("#dnCour").value,destino:tipo==="Retira cliente"?"":sh.querySelector("#dnDest").value.trim(),bultos:sh.querySelector("#dnBul").value,obs:sh.querySelector("#dnObs").value.trim(),mailVend:sh.querySelector("#dnMV").value.trim(),mailCli:sh.querySelector("#dnMC").value.trim()};
         try{sh.querySelector("#dnOk").disabled=true;await api("api_despCrear",o);closeSheet();toast("Despacho preparado");beep(true);dsF="pend";loadDesp();}
         catch(x){sh.querySelector("#dnErr").textContent=errMsg(x);sh.querySelector("#dnOk").disabled=false;}};
@@ -1516,7 +1541,7 @@ function dsDetalle(d){
           cand.innerHTML=(r.candidatos||[]).length>1?r.candidatos.map(n=>`<button type="button" class="sm ghost mono" data-c="${esc(n)}">${esc(n)}</button>`).join(""):"";
           cand.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{sh.querySelector("#ciTr").value=b.dataset.c;});}
         catch(x){QUIET.delete("api_despLeerTracking");msg.textContent="No pude leer la foto: "+errMsg(x);}};
-      sh.querySelector("#ciTrScan").onclick=()=>openScanner("N° de seguimiento",c=>{sh.querySelector("#ciTr").value=String(c).trim();sh.querySelector("#ciTrMsg").textContent="Leído del código de barras.";return {msg:c};},false);
+      sh.querySelector("#ciTrScan").onclick=()=>openScanner("N° de seguimiento",c=>{c=trkNorm(c);sh.querySelector("#ciTr").value=c;sh.querySelector("#ciTrMsg").textContent="Leído del código de barras.";return {msg:c};},false);
       const gps=()=>new Promise(ok=>{if(!navigator.geolocation)return ok(null);navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>ok(null),{enableHighAccuracy:true,timeout:6000,maximumAge:60000});});
       sh.onsubmit=async e=>{e.preventDefault();const b=sh.querySelector("#ciOk");b.disabled=true;sh.querySelector("#ciErr").textContent="";
         try{const c=await gps(),ent=res1==="Entregado"||res1==="Retirado";
