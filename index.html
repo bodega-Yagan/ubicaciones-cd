@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29v";
+const BUILD="2026-12-29w";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1729,7 +1729,7 @@ let HM=null,hmIdx=0,hmTimer=null,hmAuto=null,hmPaused=0,hmRank="hoy";
 /* ---------- Ruta de picking dentro del CD ---------- */
 const ubCod=u=>{const l=[];String(u||"").toUpperCase().replace(/[\s-]/g," ").replace(/\b(PK|EC|BC)\s?([A-Z])\s?(\d{1,5})\b/g,(m,z,a,n)=>{l.push({cod:z+a+n,zona:z==="BC"?"BC":"PK",letra:a,pos:Number(z==="BC"?(n.length>2?n.slice(0,-2):n):n)});return m;});return l;};
 function rutaOrden(items){const L=[...new Set(items.flatMap(x=>ubCod(x.u)).map(c=>c.zona+c.letra))].sort((a,b)=>(a[0]==="B")-(b[0]==="B")||a.localeCompare(b));
-  return items.map((x,i)=>{const c=ubCod(x.u)[0];const li=c?L.indexOf(c.zona+c.letra):999;return {x,i,c,k:c?[li,li%2?-c.pos:c.pos]:[999,0]};})
+  return items.map((x,i)=>{const c=ubCod(x.u)[0];const li=c?L.indexOf(c.zona+c.letra):999;return {x,i,c,k:c?[li,c.pos]:[999,0]};})
     .sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]);}
 function imprimirHoja(n){if(!n)return;
   const w=window.open("","_blank");if(!w)return toast("Permite las ventanas emergentes para imprimir",4000);
@@ -1753,33 +1753,74 @@ function ok(){try{new QRCode(document.getElementById("qr"),{text:${JSON.stringif
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" onload="ok()" onerror="fb()"><\/script></body></html>`);
   w.document.close();}
 let MAPA=null;
-async function verRuta(n){
+// Paradas de la ruta: cada ubicación de cada producto es una parada (ej.: funda en PK y placa en BC)
+function rutaParadas(items){const S=[];(items||[]).forEach((x,i)=>{const segs=String(x.u||"").split(/·|\||;/);let any=false;
+    segs.forEach(sg=>ubCod(sg).forEach(c=>{any=true;const et=sg.toUpperCase().replace(/\b(PK|EC|BC)\s?[A-Z]\s?\d{1,5}\b/g,"").replace(/[^A-ZÁÉÍÓÚÑ ]/g,"").trim();
+      S.push({x,i,c,et:et?et.charAt(0)+et.slice(1).toLowerCase():"",niv:c.zona==="BC"?Number(c.cod.slice(-2))||1:null});}));
+    if(!any)S.push({x,i,c:null,et:"",niv:null});});
+  const L=[...new Set(S.filter(s=>s.c).map(s=>s.c.zona+s.c.letra))].sort((a,b)=>(a[0]==="B")-(b[0]==="B")||a.localeCompare(b));
+  return S.sort((a,b)=>(a.c?L.indexOf(a.c.zona+a.c.letra):999)-(b.c?L.indexOf(b.c.zona+b.c.letra):999)||(a.c?a.c.pos:0)-(b.c?b.c.pos:0));}
+async function verRuta(n,foco){
   if(!MAPA)try{MAPA=await api("api_mapaCD");}catch(e){MAPA=[];}
-  const R=rutaOrden(n.items||[]),usados=new Set(R.filter(r=>r.c).map(r=>r.c.zona+r.c.letra));
-  const lanes=(MAPA.length?MAPA:[...usados].map(k=>({zona:k.slice(0,2),letra:k[2],max:20}))).filter(l=>l.zona==="PK"||usados.has(l.zona+l.letra)||l.zona==="BC");
-  const PK=lanes.filter(l=>l.zona==="PK"),BC=lanes.filter(l=>l.zona==="BC"),LEN=12,GAP=2.1,pos={};
-  // Cada pasillo es un bloque largo (eje x); los pasillos se apilan en y. Racks (BC) detrás de la zona de picking.
-  PK.forEach((l,i)=>pos["PK"+l.letra]={bx:0,y:i*GAP,l});BC.forEach((l,i)=>pos["BC"+l.letra]={bx:PK.length?LEN+3.5:0,y:i*GAP,l});
-  const S=24,iso=(x,y,z)=>[(x-y)*.866*S,(x+y)*.5*S-z*S];
-  const pts=[];let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;const P=(x,y,z)=>{const p=iso(x,y,z);minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);return p;};
-  const poly=(a,f,s)=>`<polygon points="${a.map(p=>p.join(",")).join(" ")}" fill="${f}" stroke="${s||"rgba(0,0,0,.25)"}" stroke-width="1"/>`;
-  let g="";Object.keys(pos).sort((a,b)=>(pos[b].bx+pos[b].y)-(pos[a].bx+pos[a].y)).forEach(k=>{const {bx,y,l}=pos[k],h=l.zona==="BC"?1.7:1,w=.9,on=usados.has(k);
-    const c=on?(l.zona==="BC"?["#f6b48c","#d4561c","#e88a5a"]:["#9fc3f0","#1f4e8c","#5b8fd1"]):["#e6e9ee","#b8bfca","#cfd5dd"];
-    g+=poly([P(bx,y,h),P(bx+LEN,y,h),P(bx+LEN,y+w,h),P(bx,y+w,h)],c[0])+poly([P(bx,y+w,0),P(bx+LEN,y+w,0),P(bx+LEN,y+w,h),P(bx,y+w,h)],c[1])+poly([P(bx,y,0),P(bx,y+w,0),P(bx,y+w,h),P(bx,y,h)],c[2]);
-    const lb=P(bx-.9,y+.5,0);g+=`<text x="${lb[0]}" y="${lb[1]+4}" text-anchor="end" font-size="${on?13:10}" font-weight="800" fill="${on?"#111":"#9aa2ad"}">${l.zona}${l.letra}</text>`;});
-  const ini=P(-2.6,-1.6,0);let path=[ini];
-  R.filter(r=>r.c&&pos[r.c.zona+r.c.letra]).forEach((r,j)=>{const {bx,y,l}=pos[r.c.zona+r.c.letra],x=bx+Math.min(LEN-.3,Math.max(.3,r.c.pos/Math.max(1,l.max)*LEN)),ay=y+1.5;
-    path.push(P(bx-1.6,ay,0),P(x,ay,0));pts.push({p:P(x,y+.45,(l.zona==="BC"?1.7:1)+.45),n:j+1});path.push(P(bx-1.6,ay,0));});
-  path.push(ini);
-  const d="M"+path.map(p=>p.join(",")).join(" L");
-  const st=pts.map(o=>`<g><circle cx="${o.p[0]}" cy="${o.p[1]}" r="11" fill="#c0392b" stroke="#fff" stroke-width="2"/><text x="${o.p[0]}" y="${o.p[1]+4}" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">${o.n}</text></g>`).join("");
-  const pad=30,vb=[minX-pad,minY-pad,maxX-minX+2*pad,maxY-minY+2*pad].join(" ");
-  const svg=`<svg viewBox="${vb}" style="width:100%;height:auto;background:#f5f7fa;border-radius:12px" role="img" aria-label="Ruta de picking en el CD">${g}
-    <path d="${d}" fill="none" stroke="#c0392b" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round" opacity=".85"/>${st}
-    <g><rect x="${ini[0]-34}" y="${ini[1]-12}" width="68" height="22" rx="6" fill="#1a7f4b"/><text x="${ini[0]}" y="${ini[1]+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">INICIO</text></g></svg>`;
-  const lista=R.map((r,j)=>`<div class="row"><span class="pill" style="background:${r.c?"#c0392b":"#8a93a0"};color:#fff;min-width:28px;text-align:center">${r.c?j+1:"?"}</span><div class="grow"><div class="t mono">${esc(r.c?r.c.cod:"Sin ubicación")} · ${r.x.q} u.</div><div class="s">${esc(r.x.d||r.x.c)}${r.x.u&&ubCod(r.x.u).length>1?" · también en "+esc(ubCod(r.x.u).slice(1).map(c=>c.cod).join(", ")):""}</div></div></div>`).join("");
-  sheet(`<h2>Ruta de picking · NV ${esc(n.nv)}</h2><div class="hint">Sigue los números en orden: primero la zona de picking (azul), después los racks (naranjo). La línea roja es el recorrido desde el inicio.</div>
-    ${svg}<div class="rows" style="margin-top:8px">${lista}</div><div class="actions"><button type="button" class="primary" id="rtCerrar">Cerrar</button></div>`,sh=>{sh.querySelector("#rtCerrar").onclick=closeSheet;});
+  const R=rutaParadas(n.items),usados=new Set(R.filter(r=>r.c).map(r=>r.c.zona+r.c.letra));
+  let lanes=(MAPA.length?MAPA.slice():[]);[...usados].forEach(k=>{if(!lanes.some(l=>l.zona+l.letra===k))lanes.push({zona:k.slice(0,2),letra:k[2],max:20});});
+  R.forEach(r=>{if(r.c){const l=lanes.find(l=>l.zona+l.letra===r.c.zona+r.c.letra);if(l&&r.c.pos>l.max)l.max=r.c.pos;}});
+  const PK=lanes.filter(l=>l.zona==="PK").sort((a,b)=>a.letra.localeCompare(b.letra)),BC=lanes.filter(l=>l.zona==="BC").sort((a,b)=>a.letra.localeCompare(b.letra));
+  // Plano visto desde arriba: cada pasillo es una fila; a la izquierda el pasillo principal por donde se camina
+  const W=360,X0=40,X1=312,CX=20,pos={};let y=46,H="";
+  const sec=(tit,col)=>{H+=`<text x="${X0}" y="${y+4}" font-size="11" font-weight="800" fill="${col}" letter-spacing="1">${tit}</text>`;y+=14;};
+  const fila=l=>{const k=l.zona+l.letra,on=usados.has(k),h=on?26:8,bc=l.zona==="BC";
+    const col=on?(bc?"#e88a5a":"#5b8fd1"):"#d5dae1";
+    H+=`<rect x="${X0}" y="${y}" width="${X1-X0}" height="${h}" rx="4" fill="${col}"/>`;
+    if(on){const mx=Math.max(1,l.max),step=Math.max(1,Math.ceil(mx/8));for(let i=1;i<=mx;i+=step){const xx=X0+(i-.5)/mx*(X1-X0);H+=`<text x="${xx}" y="${y+h/2+3.5}" text-anchor="middle" font-size="9" fill="#fff" opacity=".85">${i}</text>`;}}
+    H+=`<text x="${X1+6}" y="${y+h/2+4}" text-anchor="start" font-size="${on?13:9}" font-weight="800" fill="${on?"#111":"#a0a8b3"}">${k}</text>`;
+    pos[k]={l,y0:y,h,ay:y+h+(on?9:6)};y+=h+(on?18:12);};
+  sec("ZONA DE PICKING (PK)","#1f4e8c");PK.forEach(fila);y+=6;sec("ZONA DE RACKS (BC)","#c25a1c");BC.forEach(fila);
+  const HT=y+8,ini=[CX,22];
+  const xOf=r=>{const p=pos[r.c.zona+r.c.letra];return X0+(r.c.pos-.5)/Math.max(1,p.l.max)*(X1-X0);};
+  const stops=R.map((r,j)=>({r,j,ok:!!(r.c&&pos[r.c.zona+r.c.letra])})).filter(s=>s.ok);
+  // Camino: pasillo principal (izquierda) → entra al pasillo → producto; si el siguiente está en el mismo pasillo sigue derecho
+  const seg=[];let cur=ini,lane=null;
+  stops.forEach(s=>{const k=s.r.c.zona+s.r.c.letra,p=pos[k],x=xOf(s.r),pts=[cur];
+    if(lane!==k){if(lane!==null)pts.push([CX,pos[lane].ay]);pts.push([CX,p.ay]);}
+    pts.push([x,p.ay]);seg.push(pts);cur=[x,p.ay];lane=k;s.pt=[x,p.y0+p.h/2];s.ay=p.ay;});
+  const fin=lane?[[cur,[CX,pos[lane].ay],ini]]:[];
+  const dP=a=>"M"+a.map(p=>p.map(v=>Math.round(v*10)/10).join(",")).join(" L");
+  const total=stops.length;
+  function dibuja(sel){
+    let g=`<rect x="0" y="0" width="${W}" height="${HT}" rx="12" fill="#f5f7fa"/>`+H;
+    g+=`<rect x="${CX-9}" y="30" width="18" height="${HT-38}" rx="6" fill="#e9edf2"/><text x="${CX}" y="${HT-14}" font-size="8" text-anchor="middle" fill="#8a93a0" transform="rotate(-90 ${CX} ${HT-14})" dy="3">PASILLO PRINCIPAL</text>`;
+    const todos=seg.concat(fin);
+    if(sel==null)g+=todos.map(a=>`<path d="${dP(a)}" fill="none" stroke="#c0392b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar)"/>`).join("");
+    else{g+=todos.map(a=>`<path d="${dP(a)}" fill="none" stroke="#c0392b" stroke-width="2" opacity=".18" stroke-linejoin="round"/>`).join("");
+      const i=stops.findIndex(s=>s.j===sel);if(i>=0)g+=`<path d="${dP(seg[i])}" fill="none" stroke="#c0392b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar)"/>`;}
+    stops.forEach(s=>{const on=sel==null||s.j===sel,[x,yy]=s.pt;
+      if(sel!=null&&s.j===sel)g+=`<circle cx="${x}" cy="${yy}" r="20" fill="#c0392b" opacity=".25"><animate attributeName="r" values="14;24;14" dur="1.4s" repeatCount="indefinite"/></circle>`;
+      g+=`<g data-st="${s.j}" style="cursor:pointer"><circle cx="${x}" cy="${yy}" r="${on?12:8}" fill="${on?"#c0392b":"#b9c0ca"}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${yy+4}" text-anchor="middle" font-size="${on?12:9}" font-weight="800" fill="#fff">${s.j+1}</text></g>`;});
+    g+=`<g><rect x="${CX-14}" y="${ini[1]-12}" width="96" height="22" rx="6" fill="#1a7f4b"/><text x="${CX+34}" y="${ini[1]+3.5}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">INICIO · PACKING</text></g>`;
+    return `<svg viewBox="0 0 ${W} ${HT}" style="width:100%;height:auto;display:block" role="img" aria-label="Plano del CD visto desde arriba"><defs><marker id="ar" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker></defs>${g}</svg>`;}
+  const dondeTxt=r=>r.c?(r.c.zona==="BC"?`Pasillo <b>${r.c.zona}${r.c.letra}</b> · columna <b>${r.c.pos}</b> · nivel <b>${r.niv}</b>`:`Pasillo <b>${r.c.zona}${r.c.letra}</b> · posición <b>${r.c.pos}</b>`):"Sin ubicación: búscalo en la app";
+  const lista=R.map((r,j)=>`<button type="button" class="row" data-li="${j}" style="width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:8px 6px;gap:10px;align-items:center">
+      <span style="flex:none;width:34px;height:34px;border-radius:50%;background:${r.c?"#c0392b":"#8a93a0"};color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px">${r.c?j+1:"?"}</span>
+      <div class="grow"><div class="t"><span class="mono">${esc(r.c?r.c.cod:"—")}</span>${r.et?" · "+esc(r.et):""} · <b>${r.x.q} u.</b></div><div class="s">${esc(r.x.d||r.x.c)}</div></div></button>`).join("");
+  sheet(`<h2>Ruta de picking · NV ${esc(n.nv)}</h2>
+    <div class="hint" style="margin-top:0">Plano visto desde arriba. Sal de <b>Inicio</b>, camina por el pasillo principal y entra a cada pasillo en el orden de los números. <b>Toca un número</b> para ver solo ese producto.</div>
+    <div id="rtPaso" class="banner" style="margin:8px 0;display:none"></div>
+    <div id="rtMapa"></div>
+    <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="sm" id="rtAnt" style="flex:1">◀ Anterior</button><button type="button" class="sm ghost" id="rtTodo" style="flex:1">Ver toda la ruta</button><button type="button" class="sm primary" id="rtSig" style="flex:1">Siguiente ▶</button></div>
+    <div class="rows" style="margin-top:8px">${lista}</div><div class="actions"><button type="button" class="primary" id="rtCerrar">Cerrar</button></div>`,sh=>{
+    let sel=null;
+    const pinta=v=>{sel=v;sh.querySelector("#rtMapa").innerHTML=dibuja(sel);
+      sh.querySelectorAll("[data-li]").forEach(b=>{const on=sel!=null&&+b.dataset.li===sel;b.style.background=on?"rgba(192,57,43,.12)":"none";b.style.opacity=sel==null||on?"1":".55";});
+      const ps=sh.querySelector("#rtPaso");
+      if(sel==null){ps.style.display="none";}else{const r=R[sel];ps.style.display="block";ps.innerHTML=`<b>Paso ${sel+1} de ${R.length}</b> · ${dondeTxt(r)}<br>Saca <b>${r.x.q} u.</b> de ${esc(r.x.d||r.x.c)}${r.et?" ("+esc(r.et.toLowerCase())+")":""}`;}
+      sh.querySelectorAll("[data-st]").forEach(g=>g.onclick=()=>pinta(+g.dataset.st===sel?null:+g.dataset.st));};
+    sh.querySelectorAll("[data-li]").forEach(b=>b.onclick=()=>{pinta(+b.dataset.li===sel?null:+b.dataset.li);sh.querySelector("#rtMapa").scrollIntoView({behavior:"smooth",block:"nearest"});});
+    sh.querySelector("#rtSig").onclick=()=>pinta(sel==null?0:Math.min(R.length-1,sel+1));
+    sh.querySelector("#rtAnt").onclick=()=>pinta(sel==null?0:Math.max(0,sel-1));
+    sh.querySelector("#rtTodo").onclick=()=>pinta(null);
+    sh.querySelector("#rtCerrar").onclick=closeSheet;
+    pinta(foco==null?null:foco);});
 }
 /* ---------- Mis NV: picking sin papel ---------- */
 let MN=[],mnAbierta=null,mnTic=null;
