@@ -629,7 +629,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-28i";
+const BUILD="2026-12-28j";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1419,10 +1419,16 @@ $("#dsSalida").onclick=()=>{
   const ids=[...dsSel].filter(id=>{const d=DS.lista.find(x=>x.id===id);return d&&d.estado==="Preparado";});
   if(!ids.length){toast("Marca con el ✓ los despachos que salen en el vehículo",3500);dsF="pend";renderDesp();return;}
   sheet(`<h2>Salida de vehículo</h2><div class="hint">${ids.length} despacho${ids.length>1?"s":""} seleccionado${ids.length>1?"s":""}.</div>
-    <label class="f">Vehículo<select id="svV">${DS.vehiculos.map(v=>`<option>${esc(v)}</option>`).join("")}</select></label><div class="err" id="svErr"></div>
+    <label class="f">Vehículo<select id="svV">${DS.vehiculos.map(v=>`<option>${esc(v)}</option>`).join("")}<option value="__otro">Otro vehículo (escribir patente)</option></select></label>
+    <label class="f" id="svOW" hidden>Patente del vehículo<input id="svO" class="mono" autocapitalize="characters" autocomplete="off" placeholder="ABCD-12" maxlength="12"></label><div class="err" id="svErr"></div>
     <div class="actions"><button type="button" class="ghost" id="svNo">Cancelar</button><button class="primary" id="svOk">Salir a ruta</button></div>`,sh=>{
       sh.querySelector("#svNo").onclick=closeSheet;
-      sh.onsubmit=async e=>{e.preventDefault();try{await api("api_despSalida",ids,sh.querySelector("#svV").value);dsSel.clear();closeSheet();toast("En ruta");dsF="ruta";loadDesp();}
+      const sv=sh.querySelector("#svV");sv.onchange=()=>{sh.querySelector("#svOW").hidden=sv.value!=="__otro";if(sv.value==="__otro")sh.querySelector("#svO").focus();};
+      sh.onsubmit=async e=>{e.preventDefault();let veh=sv.value;
+        if(veh==="__otro"){const pt=sh.querySelector("#svO").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+          if(!/^[A-Z]{2,4}\d{2,4}$/.test(pt))return sh.querySelector("#svErr").textContent="Escribe la patente, por ejemplo ABCD12.";
+          veh=pt.replace(/^([A-Z]+)(\d+)$/,"$1-$2")+" · Otro vehículo";}
+        try{await api("api_despSalida",ids,veh);dsSel.clear();closeSheet();toast("En ruta");dsF="ruta";loadDesp();}
         catch(x){sh.querySelector("#svErr").textContent=errMsg(x);}};});
 };
 function dsDetalle(d){
