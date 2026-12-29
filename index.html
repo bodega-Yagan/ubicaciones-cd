@@ -397,6 +397,11 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
       <div class="rows" id="dsList"><div class="empty">Cargando…</div></div>
       <div class="hint">Directo a cliente y courier: los prepara bodega, el chofer marca la salida y cierra con la foto de la guía o factura firmada y de los bultos (o el comprobante del courier). Retira cliente: cualquier operario lo cierra igual, con el nombre de quien retira y las dos fotos.</div>
     </div>
+    <div class="card" id="pnCard" hidden>
+      <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">NV en la pantalla del CD</span><button type="button" class="sm ghost" id="pnAct">Actualizar</button></div>
+      <div class="hint" style="margin:0">Las NV que se ven en la TV. Toca <b>Quitar</b> cuando una ya no va; desaparece en el siguiente refresco de la pantalla.</div>
+      <div id="pnBody"><div class="empty">Cargando…</div></div>
+    </div>
     <div class="card" id="dsResCard" hidden>
       <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">Reportes de despachos</span>
         <input type="month" id="rpMes" style="height:38px;width:auto;padding:0 8px"></div>
@@ -631,7 +636,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29n";
+const BUILD="2026-12-29o";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1260,7 +1265,7 @@ let DS=null,dsF="pend",dsSel=new Set();
 const DS_ABIERTO=e=>e==="Preparado"||e==="En ruta";
 $("#dsSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;dsF=b.dataset.f;$("#dsSeg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderDesp();};
 async function loadDesp(){
-  try{DS=await api("api_despLista",7);if(DS.admin)loadDespRes();$("#dsSalida").hidden=!DS.puedeChofer;$("#dsRuta").hidden=!DS.puedeChofer;$("#dsMapa").hidden=!DS.admin;$("#dsQuien").textContent=DS.puedeChofer?"Chofer / administrador":"";renderDesp();}
+  try{DS=await api("api_despLista",7);if(DS.admin){loadDespRes();loadPant();}$("#dsSalida").hidden=!DS.puedeChofer;$("#dsRuta").hidden=!DS.puedeChofer;$("#dsMapa").hidden=!DS.admin;$("#dsQuien").textContent=DS.puedeChofer?"Chofer / administrador":"";renderDesp();}
   catch(e){$("#dsList").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}
 }
 // Etiqueta Blue Express: el código de arriba es largo (28 dígitos) y trae el N° de seguimiento adentro (25xxxxxxxx).
@@ -1274,6 +1279,18 @@ const num=v=>v==null||v===""?"–":String(v).replace(".",",");
 const pesos=v=>v?"$"+fmt(Math.round(v)):"–";
 function rpTabla(tit,cols,filas,vacio){return `<div class="eyebrow" style="margin-top:14px">${tit}</div>`+(filas.length?`<div class="tbl"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${filas.map(f=>`<tr>${f.map((x,i)=>`<td>${i?x:"<b>"+x+"</b>"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<div class="empty">${vacio||"Sin datos este mes."}</div>`);}
 function rpDelta(a,b){if(!b)return a?`<small style="color:var(--muted)">nuevo</small>`:"";const p=Math.round((a-b)/b*100);return `<small style="color:${p>=0?"var(--ok,#1a7f4b)":"var(--warn,#c0392b)"}">${p>=0?"▲":"▼"} ${Math.abs(p)}% vs mes ant.</small>`;}
+function pintaPant(r){
+  const fila=(p,oc)=>`<div class="row"><div class="grow"><div class="t">NV ${esc(p.nv)}${p.cliente?" · "+esc(p.cliente):""}</div><div class="s">${oc?("Quitada "+esc(p.fecha||"")+(p.motivo?" · "+esc(p.motivo):"")):(esc(p.estado||"")+(p.vendedora?" · "+esc(p.vendedora):"")+(p.dias===0?" · hoy":p.dias!=null?" · hace "+p.dias+" día"+(p.dias===1?"":"s"):""))}</div></div>
+    <button type="button" class="sm ghost" style="${oc?"":"color:var(--warn);border-color:var(--warn)"}" data-pn="${esc(p.nv)}" data-oc="${oc?0:1}">${oc?"Volver a mostrar":"Quitar"}</button></div>`;
+  $("#pnBody").innerHTML=(r.enPantalla.length?`<div class="rows">${r.enPantalla.map(p=>fila(p,false)).join("")}</div>`:`<div class="empty">No hay NV pendientes en la pantalla.</div>`)
+    +(r.ocultas.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Quitadas de la pantalla (${r.ocultas.length})</summary><div class="rows">${r.ocultas.slice(0,30).map(p=>fila(p,true)).join("")}</div></details>`:"");
+  $("#pnBody").querySelectorAll("[data-pn]").forEach(b=>b.onclick=async()=>{const nv=b.dataset.pn,oc=b.dataset.oc==="1";
+    if(oc&&!confirm("¿Quitar la NV "+nv+" de la pantalla del CD?"))return;b.disabled=true;
+    try{pintaPant(await api("api_pantOcultar",nv,oc,""));toast(oc?"NV "+nv+" quitada de la pantalla":"NV "+nv+" vuelve a la pantalla",2500);}catch(e){b.disabled=false;toast(errMsg(e),4000);}});
+}
+async function loadPant(){$("#pnCard").hidden=false;$("#pnBody").innerHTML=`<div class="empty">Cargando…</div>`;
+  try{pintaPant(await api("api_pantNVs"));}catch(e){$("#pnBody").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}}
+$("#pnAct").onclick=loadPant;
 async function loadDespRes(){
   const sel=$("#rpMes");if(!sel.value)sel.value=rpMesAct();$("#dsResCard").hidden=false;$("#rpBody").innerHTML=`<div class="empty">Cargando reportes…</div>`;
   try{const r=await api("api_despReporte",sel.value),T=r.totales,A=r.anterior;
