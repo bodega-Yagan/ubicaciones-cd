@@ -399,7 +399,7 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
     </div>
     <div class="card" id="pnCard" hidden>
       <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">NV en la pantalla del CD</span><button type="button" class="sm ghost" id="pnAct">Actualizar</button></div>
-      <div class="hint" style="margin:0">Las NV que se ven en la TV. Toca <b>Quitar</b> cuando una ya no va; desaparece en el siguiente refresco de la pantalla.</div>
+      <div class="hint" style="margin:0">Las NV que se ven en la TV. Elige el <b>pickeador</b> de cada NV (la TV lo anuncia en voz alta) o toca <b>Quitar</b> cuando una ya no va.</div>
       <div id="pnBody"><div class="empty">Cargando…</div></div>
     </div>
     <div class="card" id="dsResCard" hidden>
@@ -636,7 +636,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29o";
+const BUILD="2026-12-29p";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1280,10 +1280,13 @@ const pesos=v=>v?"$"+fmt(Math.round(v)):"–";
 function rpTabla(tit,cols,filas,vacio){return `<div class="eyebrow" style="margin-top:14px">${tit}</div>`+(filas.length?`<div class="tbl"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${filas.map(f=>`<tr>${f.map((x,i)=>`<td>${i?x:"<b>"+x+"</b>"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<div class="empty">${vacio||"Sin datos este mes."}</div>`);}
 function rpDelta(a,b){if(!b)return a?`<small style="color:var(--muted)">nuevo</small>`:"";const p=Math.round((a-b)/b*100);return `<small style="color:${p>=0?"var(--ok,#1a7f4b)":"var(--warn,#c0392b)"}">${p>=0?"▲":"▼"} ${Math.abs(p)}% vs mes ant.</small>`;}
 function pintaPant(r){
-  const fila=(p,oc)=>`<div class="row"><div class="grow"><div class="t">NV ${esc(p.nv)}${p.cliente?" · "+esc(p.cliente):""}</div><div class="s">${oc?("Quitada "+esc(p.fecha||"")+(p.motivo?" · "+esc(p.motivo):"")):(esc(p.estado||"")+(p.vendedora?" · "+esc(p.vendedora):"")+(p.dias===0?" · hoy":p.dias!=null?" · hace "+p.dias+" día"+(p.dias===1?"":"s"):""))}</div></div>
-    <button type="button" class="sm ghost" style="${oc?"":"color:var(--warn);border-color:var(--warn)"}" data-pn="${esc(p.nv)}" data-oc="${oc?0:1}">${oc?"Volver a mostrar":"Quitar"}</button></div>`;
+  const fila=(p,oc)=>`<div class="row" style="flex-wrap:wrap"><div class="grow" style="flex-basis:100%"><div class="t">NV ${esc(p.nv)}${p.cliente?" · "+esc(p.cliente):""}</div><div class="s">${oc?("Quitada "+esc(p.fecha||"")+(p.motivo?" · "+esc(p.motivo):"")):(esc(p.estado||"")+(p.vendedora?" · "+esc(p.vendedora):"")+(p.dias===0?" · hoy":p.dias!=null?" · hace "+p.dias+" día"+(p.dias===1?"":"s"):""))}</div></div>
+    <div style="display:flex;gap:8px;width:100%;justify-content:flex-end;margin-top:6px">${oc?"":`<select data-pk="${esc(p.nv)}" aria-label="Pickeador de la NV ${esc(p.nv)}" style="flex:1;min-width:0;height:40px"><option value="">Sin pickeador</option>${[...new Set((r.pickers||[]).concat(p.pickeador?[p.pickeador]:[]))].map(n=>`<option ${n===p.pickeador?"selected":""}>${esc(n)}</option>`).join("")}</select>`}
+    <button type="button" class="sm ghost" style="${oc?"":"color:var(--warn);border-color:var(--warn)"}" data-pn="${esc(p.nv)}" data-oc="${oc?0:1}">${oc?"Volver a mostrar":"Quitar"}</button></div></div>`;
   $("#pnBody").innerHTML=(r.enPantalla.length?`<div class="rows">${r.enPantalla.map(p=>fila(p,false)).join("")}</div>`:`<div class="empty">No hay NV pendientes en la pantalla.</div>`)
     +(r.ocultas.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Quitadas de la pantalla (${r.ocultas.length})</summary><div class="rows">${r.ocultas.slice(0,30).map(p=>fila(p,true)).join("")}</div></details>`:"");
+  $("#pnBody").querySelectorAll("[data-pk]").forEach(s=>s.onchange=async()=>{s.disabled=true;
+    try{pintaPant(await api("api_pantPickeador",s.dataset.pk,s.value));toast(s.value?"NV "+s.dataset.pk+" asignada a "+s.value:"NV "+s.dataset.pk+" sin pickeador",2500);}catch(e){s.disabled=false;toast(errMsg(e),4000);}});
   $("#pnBody").querySelectorAll("[data-pn]").forEach(b=>b.onclick=async()=>{const nv=b.dataset.pn,oc=b.dataset.oc==="1";
     if(oc&&!confirm("¿Quitar la NV "+nv+" de la pantalla del CD?"))return;b.disabled=true;
     try{pintaPant(await api("api_pantOcultar",nv,oc,""));toast(oc?"NV "+nv+" quitada de la pantalla":"NV "+nv+" vuelve a la pantalla",2500);}catch(e){b.disabled=false;toast(errMsg(e),4000);}});
