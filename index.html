@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29u";
+const BUILD="2026-12-29v";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1731,6 +1731,27 @@ const ubCod=u=>{const l=[];String(u||"").toUpperCase().replace(/[\s-]/g," ").rep
 function rutaOrden(items){const L=[...new Set(items.flatMap(x=>ubCod(x.u)).map(c=>c.zona+c.letra))].sort((a,b)=>(a[0]==="B")-(b[0]==="B")||a.localeCompare(b));
   return items.map((x,i)=>{const c=ubCod(x.u)[0];const li=c?L.indexOf(c.zona+c.letra):999;return {x,i,c,k:c?[li,li%2?-c.pos:c.pos]:[999,0]};})
     .sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]);}
+function imprimirHoja(n){if(!n)return;
+  const w=window.open("","_blank");if(!w)return toast("Permite las ventanas emergentes para imprimir",4000);
+  const R=n.items&&n.items.length?rutaOrden(n.items):[],qr="NV"+n.nv,e=esc;
+  const filas=R.map(({x},j)=>`<tr><td>${j+1}</td><td class="m">${e(x.u||"Sin ubicación")}</td><td class="m">${e(x.c||"")}</td><td>${e(x.d||"")}</td><td class="q">${x.q}</td><td class="ck"></td></tr>`).join("");
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Hoja de picking NV ${e(n.nv)}</title>
+<style>body{font:13px Arial,sans-serif;margin:18px;color:#000}h1{font-size:20px;margin:0}.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:10px}
+.dat{line-height:1.6}.qrb{text-align:center;font-size:11px}#qr{width:150px;height:150px;margin:0 auto 4px}#qr img,#qr canvas{width:150px!important;height:150px!important}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #000;padding:5px 6px;text-align:left;vertical-align:top}th{background:#eee}.m{font-family:monospace;white-space:nowrap}.q{text-align:right;font-weight:bold}.ck{width:40px}
+.pie{margin-top:16px;display:flex;gap:30px}.pie div{flex:1;border-top:1px solid #000;padding-top:4px;font-size:11px}.paso{margin-top:10px;font-size:12px;border:1px dashed #000;padding:8px}@media print{button{display:none}}</style></head><body>
+<div class="top"><div class="dat"><h1>Preparación de Nota de Venta ${e(n.nv)}</h1>
+<b>Cliente:</b> ${e(n.cliente||"")}<br><b>Transporte:</b> ${e(n.transporte||"")} · <b>Comuna:</b> ${e(n.comuna||"")}<br>
+<b>Vendedora:</b> ${e(n.vendedora||"")} · <b>Despachar:</b> ${e(n.despachar||"")}<br><b>Pickeador:</b> ${e(n.pickeador||"")} · <b>Total:</b> ${n.total||R.reduce((s,r)=>s+(+r.x.q||0),0)} u.</div>
+<div class="qrb"><div id="qr"></div>${e(qr)}</div></div>
+<div class="paso"><b>1.</b> Al recibir esta hoja, escanea el QR con la app (Inicio → Escanear QR de la hoja): empieza el tiempo. <b>2.</b> Escanéalo de nuevo al terminar el picking. <b>3.</b> Escanéalo al terminar el packing y anota los bultos.</div>
+${filas?`<table><thead><tr><th>#</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th>Cant.</th><th>✓</th></tr></thead><tbody>${filas}</tbody></table>`:"<p>Esta NV no trae el detalle de productos: revísala en ControlERP.</p>"}
+<div class="pie"><div>Bultos</div><div>Firma pickeador</div><div>Revisado por</div></div>
+<p><button onclick="print()">Imprimir</button></p>
+<script>function fb(){document.getElementById("qr").innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(qr)}">';setTimeout(()=>print(),900);}
+function ok(){try{new QRCode(document.getElementById("qr"),{text:${JSON.stringify(qr)},width:300,height:300,correctLevel:QRCode.CorrectLevel.M});setTimeout(()=>print(),500);}catch(x){fb();}}<\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" onload="ok()" onerror="fb()"><\/script></body></html>`);
+  w.document.close();}
 let MAPA=null;
 async function verRuta(n){
   if(!MAPA)try{MAPA=await api("api_mapaCD");}catch(e){MAPA=[];}
@@ -1780,6 +1801,7 @@ function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
       <span class="pill" style="background:${col[n.estado]};color:#fff;white-space:nowrap">${esc(n.estado)}</span></button>
      ${ab?`<div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
       <div class="hint" style="margin:0">${n.recibida?"Recibida "+hm(n.recibida):"Asignada "+hm(n.asignada)}${n.picking?" · picking "+dur(n.recibida,n.picking):n.recibida?" · picking en curso: <b data-mtic='"+n.recibida+"'>"+dur(n.recibida)+"</b>":""}${n.packing?" · packing "+dur(n.picking,n.packing)+" · <b>total "+dur(n.recibida,n.packing)+"</b>":n.picking?" · packing en curso: <b data-mtic='"+n.picking+"'>"+dur(n.picking)+"</b>":""}</div>
+      ${adm?`<button type="button" class="sm" data-hoja="1" style="align-self:flex-start">🖨️ Imprimir hoja con QR</button>`:""}
       ${n.items&&n.items.length?`<button type="button" class="sm ghost" data-ruta="1" style="align-self:flex-start">🗺️ Ver ruta de picking en el CD</button>
        <div class="rows">${rutaOrden(n.items).map(({x,i},j)=>`<label class="row" style="gap:10px;align-items:flex-start;${ck[i]?"opacity:.45;text-decoration:line-through":""}">
         <input type="checkbox" data-ck="${i}" ${ck[i]?"checked":""} ${n.recibida&&!n.picking?"":"disabled"} style="width:24px;height:24px;flex:none;margin-top:2px">
@@ -1800,6 +1822,7 @@ function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
       if(paso==="packing"){mnAbierta=n.nv;renderMis();return toast("NV "+n.nv+": anota los bultos y toca Terminé el packing",4000);}
       try{MN=await api("api_nvPaso",n.nv,paso,{});mnAbierta=n.nv;renderMis();toast(paso==="recibida"?"NV "+n.nv+" recibida: empieza el tiempo":"NV "+n.nv+": picking terminado, sigue con el packing",3500);}
       catch(e){toast(errMsg(e),4500);}})();return {msg:"Leyendo…"};},false);
+  box.querySelectorAll("[data-hoja]").forEach(b=>b.onclick=()=>imprimirHoja(MN.find(x=>x.nv===mnAbierta)));
   box.querySelectorAll("[data-ruta]").forEach(b=>b.onclick=()=>verRuta(MN.find(x=>x.nv===mnAbierta)));
   box.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{const k=mnChk(mnAbierta);k[c.dataset.ck]=c.checked;LS.set("ucd_mnchk_"+mnAbierta,k);renderMis();});
   box.querySelectorAll("[data-paso]").forEach(b=>b.onclick=async()=>{const paso=b.dataset.paso,n=MN.find(x=>x.nv===mnAbierta);
