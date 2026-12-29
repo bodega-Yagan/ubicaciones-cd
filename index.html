@@ -625,7 +625,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-28g";
+const BUILD="2026-12-28h";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1397,7 +1397,7 @@ function dsDetalle(d){
   if(!d)return;const ab=DS_ABIERTO(d.estado),puede=DS.puedeChofer||d.tipo==="Retira cliente";
   const res=d.tipo==="Retira cliente"?["Retirado"]:d.tipo==="Courier"?["Dejado en courier","No entregado"]:["Entregado","No entregado"];
   sheet(`<h2>${d.nv?"NV "+esc(d.nv):"Despacho"} · ${esc(d.cliente||"")}</h2>
-    <div class="s">${esc(d.tipo)} · ${dsDest(d)}${d.bultos?" · "+d.bultos+" bultos":""}${d.docs?" · "+esc(d.docs):""}</div>${d.obs?`<div class="s">${esc(d.obs)}</div>`:""}${d.mailVend||d.mailCli?`<div class="s">Aviso a: ${esc([d.mailVend,d.mailCli].filter(Boolean).join(", "))}</div>`:""}
+    <div class="s">${esc(d.tipo)} · ${dsDest(d)}${d.bultos?" · "+d.bultos+" bultos":""}${d.docs?" · "+esc(d.docs):""}</div>${d.obs?`<div class="s">${esc(d.obs)}</div>`:""}<div class="s">Aviso a: ${esc(["bodega@yagandepot.cl",d.mailVend,d.mailCli].filter(Boolean).join(", "))}</div>
     <div>${dsTag(d)} <span class="hint">Preparado ${fmtDate(d.creado)} por ${esc(d.creadoPor)}${d.salida?" · salió "+fmtDate(d.salida)+" ("+esc(d.vehiculo)+", "+esc(d.chofer)+")":""}</span></div>
     ${!ab?`<div class="banner">${esc(d.estado)} ${fmtDate(d.cierre)}${d.tracking?"<br>Seguimiento: <b>"+dsTrk(d)+"</b>"+(dsLink(d)?" <span class='hint'>(toca para ver el estado en "+esc(d.courier)+")</span>":""):""}${d.recibe?"<br>"+(d.tipo==="Retira cliente"?"Retiró":"Recibió")+": <b>"+esc(d.recibe)+"</b> "+esc(d.rutRecibe):""}${d.valor?"<br>Valor del envío: <b>$"+fmt(d.valor)+"</b>":""}${d.entDestino?"<br>Entregado en destino: <b>"+fmtDate(d.entDestino).slice(0,5)+"</b> ("+d.diasCourier+" día"+(d.diasCourier===1?"":"s")+" en el courier)":""}<br>Cerrado por ${esc(d.cerradoPor)}${d.aviso?"<br><span class='hint'>"+esc(d.aviso)+"</span>":""}
       ${d.foto?`<br><a href="${esc(d.foto)}" target="_blank" rel="noopener">Ver foto</a>`:""}${d.firma?` · <a href="${esc(d.firma)}" target="_blank" rel="noopener">Ver firma</a>`:""}</div>`:""}
