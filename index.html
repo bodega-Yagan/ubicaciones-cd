@@ -629,7 +629,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29h";
+const BUILD="2026-12-29i";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1386,7 +1386,7 @@ async function dsNuevo(){
     <div class="seg" id="dnTipo" style="--n:3"><button type="button" data-t="Directo a cliente" aria-pressed="true">Directo</button><button type="button" data-t="Courier">Courier</button><button type="button" data-t="Retira cliente">Retira cliente</button></div>
     <label class="f" id="dnCourW" hidden>Courier<select id="dnCour">${DS.couriers.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>
     <div id="dnPreW" hidden style="display:flex;flex-direction:column;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:12px">
-      <div class="hint" style="margin:0"><b id="dnPreC"></b> se paga en línea: ingresa el N° de seguimiento y el valor pagado. En la entrega solo se firma la guía de despacho.</div>
+      <div class="hint" style="margin:0"><b id="dnPreC"></b> se paga en línea: ingresa el N° de seguimiento de cada bulto y el valor por bulto; la app calcula el total. En la entrega solo se firma la guía de despacho.</div>
       <label id="dnDrop" style="display:block;border:2px dashed var(--line);border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer">
         <div style="font-size:26px">📎</div><b>Etiquetas de Blue Express: PDF, Excel, foto o captura</b>
         <div class="hint" style="margin:4px 0 0">Toca para buscarlo en Descargas o arrástralo aquí. Rellena solos los N° de seguimiento${""}</div>
@@ -1399,8 +1399,8 @@ async function dsNuevo(){
       <div id="dnTrkC" style="display:flex;flex-wrap:wrap;gap:6px"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sm primary" id="dnTrkScan">📷 Escanear etiquetas (una tras otra)</button><button type="button" class="sm ghost" id="dnTrkAdd">+ Agregar N° de seguimiento</button></div>
       <div class="hint" style="margin:0" id="dnTrkHint">Blue Express trae un N° por bulto: escanea la etiqueta de cada bulto o agrégalos a mano.</div>
-       <label class="f">Valor total pagado ($, suma de todos los bultos)<input id="dnVal" inputmode="numeric" autocomplete="off" placeholder="Ej: 5.990"></label>
-      <button type="button" class="sm ghost" id="dnValX" style="align-self:flex-start" hidden></button>
+       <label class="f">Valor por bulto ($)<input id="dnVal" inputmode="numeric" autocomplete="off" placeholder="Ej: 5.990"></label>
+      <div class="banner" id="dnValT" style="margin:0;font-size:.95rem" hidden></div>
     </div>
     <label class="f" id="dnDestW"><span id="dnDestL">Dirección de entrega</span><input id="dnDest" placeholder="Calle, número, comuna"></label>
     <label class="f">Bultos<input id="dnBul" type="number" inputmode="numeric" min="0" value="1"></label>
@@ -1438,7 +1438,8 @@ async function dsNuevo(){
       const trkVals=()=>[...trkL.querySelectorAll("input")].map(i=>i.value.replace(/\s+/g,"")).filter(Boolean);
       const trkCuenta=()=>{const n=trkVals().length;sh.querySelector("#dnTrkN").textContent=n?`(${n} bulto${n>1?"s":""})`:"";const b=sh.querySelector("#dnBul");if(n>(Number(b.value)||0))b.value=n;
         sh.querySelectorAll("#dnTrkC [data-c]").forEach(x=>{if(trkVals().includes(x.dataset.c))x.remove();});
-        const vx=sh.querySelector("#dnValX"),v=Number(sh.querySelector("#dnVal").value.replace(/\D/g,""))||0;vx.hidden=!(n>1&&v);vx.textContent=`Si ${v?"$"+fmt(v):"el valor"} es por bulto: × ${n} = $${fmt(v*n)}`;};
+        const vt=sh.querySelector("#dnValT"),v=valUni();vt.hidden=!v;vt.innerHTML=`Total pagado: <b>$${fmt(v*Math.max(1,n))}</b> <span class="hint">($${fmt(v)} × ${Math.max(1,n)} bulto${Math.max(1,n)>1?"s":""})</span>`;};
+      const valUni=()=>Number(sh.querySelector("#dnVal").value.replace(/\D/g,""))||0;
       const trkAdd=(v="",foco=false)=>{v=String(v).replace(/\s+/g,"");if(v&&trkVals().includes(v))return false;
         const vac=[...trkL.querySelectorAll("input")].find(i=>!i.value.trim());if(v&&vac){vac.value=v;trkCuenta();return true;}
         const r=document.createElement("div");r.style.cssText="display:flex;gap:6px;align-items:center";
@@ -1448,7 +1449,6 @@ async function dsNuevo(){
         trkL.appendChild(r);if(foco)inp.focus();trkCuenta();return true;};
       trkAdd();
       sh.querySelector("#dnVal").oninput=trkCuenta;
-      sh.querySelector("#dnValX").onclick=()=>{const v=Number(sh.querySelector("#dnVal").value.replace(/\D/g,""))||0;sh.querySelector("#dnVal").value=fmt(v*trkVals().length);sh.querySelector("#dnValX").hidden=true;};
       sh.querySelector("#dnTrkAdd").onclick=()=>trkAdd("",true);
       sh.querySelector("#dnTrkScan").onclick=()=>openScanner("Etiquetas Blue Express",c=>{c=trkNorm(c);const ok=trkAdd(c);beep(ok);return {msg:ok?`${trkVals().length} etiqueta${trkVals().length>1?"s":""} leída${trkVals().length>1?"s":""} · ${c}`:"Ya estaba: "+c};},true);
       sh.querySelector("#dnPreF").onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
@@ -1465,7 +1465,7 @@ async function dsNuevo(){
       const drop=sh.querySelector("#dnDrop"),gr=sh.querySelector("#dnGrupos");
       const usarGrupo=g=>{g.trackings.forEach(n=>trkAdd(n));
         const de=sh.querySelector("#dnDest");if(!de.value.trim()&&(g.direccion||g.comuna))de.value=[g.direccion,g.comuna].filter(Boolean).join(", ");
-        if(g.valor&&!sh.querySelector("#dnVal").value.trim())sh.querySelector("#dnVal").value=fmt(g.valor);
+        if(g.valor&&!sh.querySelector("#dnVal").value.trim())sh.querySelector("#dnVal").value=fmt(Math.round(g.valor/Math.max(1,g.trackings.length)));
         const ob=sh.querySelector("#dnObs");if(g.destinatario&&!ob.value.trim())ob.value="Destinatario: "+g.destinatario;trkCuenta();};
       const leerArch=f=>{if(!f)return;if(/^image\//.test(f.type))return sh.querySelector("#dnPreF").onchange({target:{files:[f]}});if(f.size>15e6)return toast("El archivo es muy grande (máx. 15 MB).",4000);
         gr.innerHTML=`<div class="empty">Leyendo ${esc(f.name)}…</div>`;const rd=new FileReader();
@@ -1480,7 +1480,7 @@ async function dsNuevo(){
       ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor="";drop.style.background="";}));
       drop.addEventListener("drop",e=>leerArch(e.dataTransfer.files[0]));
       sh.querySelector("#dnNo").onclick=closeSheet;
-      sh.onsubmit=async e=>{e.preventDefault();const o={tipo,tracking:esPre()?trkVals().join(", "):"",valor:esPre()?sh.querySelector("#dnVal").value.trim():"",etiqueta:esPre()?etq:"",nv:elegida?elegida.nv:"",docs:elegida?elegida.docs:"",rut:elegida?elegida.rut:"",cliente:sh.querySelector("#dnCli").value.trim(),
+      sh.onsubmit=async e=>{e.preventDefault();const o={tipo,tracking:esPre()?trkVals().join(", "):"",valor:esPre()?String(valUni()*Math.max(1,trkVals().length)):"",etiqueta:esPre()?etq:"",nv:elegida?elegida.nv:"",docs:elegida?elegida.docs:"",rut:elegida?elegida.rut:"",cliente:sh.querySelector("#dnCli").value.trim(),
         courier:sh.querySelector("#dnCour").value,destino:tipo==="Retira cliente"?"":sh.querySelector("#dnDest").value.trim(),bultos:sh.querySelector("#dnBul").value,obs:sh.querySelector("#dnObs").value.trim(),mailVend:sh.querySelector("#dnMV").value.trim(),mailCli:sh.querySelector("#dnMC").value.trim()};
         try{sh.querySelector("#dnOk").disabled=true;await api("api_despCrear",o);closeSheet();toast("Despacho preparado");beep(true);dsF="pend";loadDesp();}
         catch(x){sh.querySelector("#dnErr").textContent=errMsg(x);sh.querySelector("#dnOk").disabled=false;}};
