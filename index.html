@@ -128,6 +128,7 @@ nav button[aria-current="true"]{color:var(--upright)}
 .sheet-bg{position:fixed;inset:0;z-index:20;background:rgba(10,15,22,.55);display:flex;align-items:flex-end}
 .sheet{width:100%;max-width:640px;margin:0 auto;background:var(--surface);border-radius:16px 16px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
 .sheet>*{flex-shrink:0}
+.pill{display:inline-block;font-size:.7rem;padding:3px 9px;border-radius:99px;font-weight:700;letter-spacing:.02em}
 .fgal{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fgal:empty{display:none}.fgal div{position:relative}.fgal img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
 .fgal button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;font-size:13px;line-height:1}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);font-weight:600}
@@ -281,6 +282,7 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
   <!-- INICIO -->
   <section class="view" id="v-inicio" hidden>
     <div class="hm-head"><div><div class="eyebrow" id="hmDate"></div><h2 id="hmHello">Hola</h2></div><span class="live" id="hmLive"><i></i>En vivo</span></div>
+    <div id="mnBox"></div>
     <div class="hm-chips" id="hmChips"></div>
     <div class="slides" id="hmSlides"><div class="slide"><div class="card"><div class="empty">Cargando el tablero…</div></div></div></div>
     <div class="dots" id="hmDots"></div>
@@ -395,6 +397,11 @@ select.mapsel{height:42px;font-size:.95rem;padding:6px 10px}
       <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">NV en la pantalla del CD</span><button type="button" class="sm ghost" id="pnAct">Actualizar</button></div>
       <div class="hint" style="margin:0">Las NV que se ven en la TV. Elige el <b>pickeador</b> de cada NV (la TV lo anuncia en voz alta) o toca <b>Quitar</b> cuando una ya no va.</div>
       <div id="pnBody"><div class="empty">Cargando…</div></div>
+    </div>
+    <div class="card" id="phCard">
+      <div class="meta" style="justify-content:space-between;align-items:center"><span class="eyebrow">Historial de NV y pickeadores</span>
+        <select id="phDias" style="width:auto;height:38px"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option></select></div>
+      <div id="phRes"></div><div id="phBody"><div class="empty">Cargando…</div></div>
     </div>
   </section>
   <section class="view" id="v-despachos" hidden>
@@ -630,7 +637,7 @@ function showTab(t,fromBack){
   if(!fromBack&&t!==TAB)TABPREV=TAB;TAB=t;
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===t));
   ["inicio","capturar","reponer","buscar","despachos","inventario","pantalla","equipo"].forEach(x=>$("#v-"+x).hidden=x!==t);
-  if(t==="pantalla")loadPant();
+  if(t==="pantalla"){loadPant();loadHist();}
   if(t==="despachos")loadDesp();
   clearInterval(hmTimer);hmTimer=null;if(t==="inicio")loadInicio();
   if(t==="equipo")loadEquipo();
@@ -642,7 +649,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29q";
+const BUILD="2026-12-29r";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1300,6 +1307,19 @@ function pintaPant(r){
 async function loadPant(){$("#pnCard").hidden=false;$("#pnBody").innerHTML=`<div class="empty">Cargando…</div>`;
   try{pintaPant(await api("api_pantNVs"));}catch(e){$("#pnBody").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}}
 $("#pnAct").onclick=loadPant;
+async function loadHist(){$("#phBody").innerHTML=`<div class="empty">Cargando…</div>`;
+  try{const L=await api("api_pantHistorial",$("#phDias").value);
+    const fin=L.filter(x=>x.minTotal!=null),prom=a=>a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):null;
+    const porPk={};L.filter(x=>x.pickeador).forEach(x=>{const o=porPk[x.pickeador]=porPk[x.pickeador]||{n:0,t:[],e:[]};o.n++;if(x.minTotal!=null)o.t.push(x.minTotal);if(x.minEspera!=null)o.e.push(x.minEspera);});
+    const mm=v=>v==null?"–":v<60?v+" min":Math.floor(v/60)+" h "+String(v%60).padStart(2,"0");
+    $("#phRes").innerHTML=`<div class="kpis k4" style="margin-top:6px"><div class="kpi"><span>NV</span><b>${L.length}</b></div><div class="kpi"><span>Terminadas</span><b>${fin.length}</b></div>
+      <div class="kpi"><span>Tiempo prom. picking+packing</span><b>${mm(prom(fin.map(x=>x.minTotal)))}</b></div><div class="kpi"><span>Espera prom. hasta recibir</span><b>${mm(prom(L.filter(x=>x.minEspera!=null).map(x=>x.minEspera)))}</b></div></div>`
+      +rpTabla("Por pickeador",["Pickeador","NV","Tiempo prom.","Espera prom."],Object.keys(porPk).map(k=>[esc(k),porPk[k].n,mm(prom(porPk[k].t)),mm(prom(porPk[k].e))]));
+    const f=t=>t?new Date(t).toLocaleString("es-CL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"–";
+    $("#phBody").innerHTML=rpTabla("Detalle",["NV","Cliente","Pickeador","Estado","Aviso","Recibida","Picking","Packing","Total"],
+      L.map(x=>[esc(x.nv),esc(x.cliente||"")+(x.transporte?`<div class="s">${esc(x.transporte)}${x.comuna?" · "+esc(x.comuna):""}</div>`:""),esc(x.pickeador||"–"),esc(x.estado),f(x.aviso),f(x.recibida),mm(x.minPicking),mm(x.minPacking),`<b>${mm(x.minTotal)}</b>`]),"Sin NV en este período.");}
+  catch(e){$("#phBody").innerHTML=`<div class="empty">${esc(errMsg(e))}</div>`;}}
+$("#phDias").onchange=loadHist;
 async function loadDespRes(){
   const sel=$("#rpMes");if(!sel.value)sel.value=rpMesAct();$("#dsResCard").hidden=false;$("#rpBody").innerHTML=`<div class="empty">Cargando reportes…</div>`;
   try{const r=await api("api_despReporte",sel.value),T=r.totales,A=r.anterior;
@@ -1697,7 +1717,79 @@ $("#erpFile").onchange=async e=>{
 
 /* ================= Inicio: tablero deslizable ================= */
 let HM=null,hmIdx=0,hmTimer=null,hmAuto=null,hmPaused=0,hmRank="hoy";
-async function loadInicio(quiet){
+/* ---------- Ruta de picking dentro del CD ---------- */
+const ubCod=u=>{const l=[];String(u||"").toUpperCase().replace(/[\s-]/g," ").replace(/\b(PK|EC|BC)\s?([A-Z])\s?(\d{1,5})\b/g,(m,z,a,n)=>{l.push({cod:z+a+n,zona:z==="BC"?"BC":"PK",letra:a,pos:Number(z==="BC"?(n.length>2?n.slice(0,-2):n):n)});return m;});return l;};
+function rutaOrden(items){const L=[...new Set(items.flatMap(x=>ubCod(x.u)).map(c=>c.zona+c.letra))].sort((a,b)=>(a[0]==="B")-(b[0]==="B")||a.localeCompare(b));
+  return items.map((x,i)=>{const c=ubCod(x.u)[0];const li=c?L.indexOf(c.zona+c.letra):999;return {x,i,c,k:c?[li,li%2?-c.pos:c.pos]:[999,0]};})
+    .sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]);}
+let MAPA=null;
+async function verRuta(n){
+  if(!MAPA)try{MAPA=await api("api_mapaCD");}catch(e){MAPA=[];}
+  const R=rutaOrden(n.items||[]),usados=new Set(R.filter(r=>r.c).map(r=>r.c.zona+r.c.letra));
+  const lanes=(MAPA.length?MAPA:[...usados].map(k=>({zona:k.slice(0,2),letra:k[2],max:20}))).filter(l=>l.zona==="PK"||usados.has(l.zona+l.letra)||l.zona==="BC");
+  const PK=lanes.filter(l=>l.zona==="PK"),BC=lanes.filter(l=>l.zona==="BC"),LEN=12,GAP=2.1,pos={};
+  // Cada pasillo es un bloque largo (eje x); los pasillos se apilan en y. Racks (BC) detrás de la zona de picking.
+  PK.forEach((l,i)=>pos["PK"+l.letra]={bx:0,y:i*GAP,l});BC.forEach((l,i)=>pos["BC"+l.letra]={bx:PK.length?LEN+3.5:0,y:i*GAP,l});
+  const S=24,iso=(x,y,z)=>[(x-y)*.866*S,(x+y)*.5*S-z*S];
+  const pts=[];let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;const P=(x,y,z)=>{const p=iso(x,y,z);minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);return p;};
+  const poly=(a,f,s)=>`<polygon points="${a.map(p=>p.join(",")).join(" ")}" fill="${f}" stroke="${s||"rgba(0,0,0,.25)"}" stroke-width="1"/>`;
+  let g="";Object.keys(pos).sort((a,b)=>(pos[b].bx+pos[b].y)-(pos[a].bx+pos[a].y)).forEach(k=>{const {bx,y,l}=pos[k],h=l.zona==="BC"?1.7:1,w=.9,on=usados.has(k);
+    const c=on?(l.zona==="BC"?["#f6b48c","#d4561c","#e88a5a"]:["#9fc3f0","#1f4e8c","#5b8fd1"]):["#e6e9ee","#b8bfca","#cfd5dd"];
+    g+=poly([P(bx,y,h),P(bx+LEN,y,h),P(bx+LEN,y+w,h),P(bx,y+w,h)],c[0])+poly([P(bx,y+w,0),P(bx+LEN,y+w,0),P(bx+LEN,y+w,h),P(bx,y+w,h)],c[1])+poly([P(bx,y,0),P(bx,y+w,0),P(bx,y+w,h),P(bx,y,h)],c[2]);
+    const lb=P(bx-.9,y+.5,0);g+=`<text x="${lb[0]}" y="${lb[1]+4}" text-anchor="end" font-size="${on?13:10}" font-weight="800" fill="${on?"#111":"#9aa2ad"}">${l.zona}${l.letra}</text>`;});
+  const ini=P(-2.6,-1.6,0);let path=[ini];
+  R.filter(r=>r.c&&pos[r.c.zona+r.c.letra]).forEach((r,j)=>{const {bx,y,l}=pos[r.c.zona+r.c.letra],x=bx+Math.min(LEN-.3,Math.max(.3,r.c.pos/Math.max(1,l.max)*LEN)),ay=y+1.5;
+    path.push(P(bx-1.6,ay,0),P(x,ay,0));pts.push({p:P(x,y+.45,(l.zona==="BC"?1.7:1)+.45),n:j+1});path.push(P(bx-1.6,ay,0));});
+  path.push(ini);
+  const d="M"+path.map(p=>p.join(",")).join(" L");
+  const st=pts.map(o=>`<g><circle cx="${o.p[0]}" cy="${o.p[1]}" r="11" fill="#c0392b" stroke="#fff" stroke-width="2"/><text x="${o.p[0]}" y="${o.p[1]+4}" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">${o.n}</text></g>`).join("");
+  const pad=30,vb=[minX-pad,minY-pad,maxX-minX+2*pad,maxY-minY+2*pad].join(" ");
+  const svg=`<svg viewBox="${vb}" style="width:100%;height:auto;background:#f5f7fa;border-radius:12px" role="img" aria-label="Ruta de picking en el CD">${g}
+    <path d="${d}" fill="none" stroke="#c0392b" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round" opacity=".85"/>${st}
+    <g><rect x="${ini[0]-34}" y="${ini[1]-12}" width="68" height="22" rx="6" fill="#1a7f4b"/><text x="${ini[0]}" y="${ini[1]+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">INICIO</text></g></svg>`;
+  const lista=R.map((r,j)=>`<div class="row"><span class="pill" style="background:${r.c?"#c0392b":"#8a93a0"};color:#fff;min-width:28px;text-align:center">${r.c?j+1:"?"}</span><div class="grow"><div class="t mono">${esc(r.c?r.c.cod:"Sin ubicación")} · ${r.x.q} u.</div><div class="s">${esc(r.x.d||r.x.c)}${r.x.u&&ubCod(r.x.u).length>1?" · también en "+esc(ubCod(r.x.u).slice(1).map(c=>c.cod).join(", ")):""}</div></div></div>`).join("");
+  sheet(`<h2>Ruta de picking · NV ${esc(n.nv)}</h2><div class="hint">Sigue los números en orden: primero la zona de picking (azul), después los racks (naranjo). La línea roja es el recorrido desde el inicio.</div>
+    ${svg}<div class="rows" style="margin-top:8px">${lista}</div><div class="actions"><button type="button" class="primary" id="rtCerrar">Cerrar</button></div>`,sh=>{sh.querySelector("#rtCerrar").onclick=closeSheet;});
+}
+/* ---------- Mis NV: picking sin papel ---------- */
+let MN=[],mnAbierta=null,mnTic=null;
+const hm=t=>t?new Date(t).toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit"}):"";
+const dur=(a,b)=>{if(!a)return"";const m=Math.max(0,Math.round(((b||Date.now())-a)/6e4));return m<60?m+" min":Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min";};
+const mnChk=nv=>LS.get("ucd_mnchk_"+nv,{});
+function renderMis(){const box=$("#mnBox");if(!MN.length){box.innerHTML="";return;}
+  const col={"Por recibir":"#c0392b","En picking":"#d68910","En packing":"#1f4e8c","Terminada":"#1a7f4b"};
+  box.innerHTML=`<div class="card" style="border:2px solid ${MN.some(n=>n.estado==="Por recibir")?"#c0392b":"var(--line)"}"><div class="eyebrow">Mis notas de venta (${MN.filter(n=>n.estado!=="Terminada").length} por hacer)</div>
+   <div class="rows">${MN.map(n=>{const ab=mnAbierta===n.nv,ck=mnChk(n.nv),hechas=(n.items||[]).filter((x,i)=>ck[i]).length;
+    return `<div style="border-bottom:1px solid var(--line);padding:8px 0">
+     <button type="button" class="row" data-mn="${esc(n.nv)}" style="width:100%;text-align:left;background:none;border:0;padding:0">
+      <div class="grow"><div class="t">NV ${esc(n.nv)} · ${esc(n.cliente||"")}</div><div class="s">${esc([n.transporte,n.comuna].filter(Boolean).join(" · "))}${n.items&&n.items.length?" · "+n.items.length+" líneas · "+(n.total||"")+" u.":""}</div></div>
+      <span class="pill" style="background:${col[n.estado]};color:#fff;white-space:nowrap">${esc(n.estado)}</span></button>
+     ${ab?`<div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+      <div class="hint" style="margin:0">${n.recibida?"Recibida "+hm(n.recibida):"Asignada "+hm(n.asignada)}${n.picking?" · picking "+dur(n.recibida,n.picking):n.recibida?" · picking en curso: <b data-mtic='"+n.recibida+"'>"+dur(n.recibida)+"</b>":""}${n.packing?" · packing "+dur(n.picking,n.packing)+" · <b>total "+dur(n.recibida,n.packing)+"</b>":n.picking?" · packing en curso: <b data-mtic='"+n.picking+"'>"+dur(n.picking)+"</b>":""}</div>
+      ${n.items&&n.items.length?`<button type="button" class="sm ghost" data-ruta="1" style="align-self:flex-start">🗺️ Ver ruta de picking en el CD</button>
+       <div class="rows">${rutaOrden(n.items).map(({x,i},j)=>`<label class="row" style="gap:10px;align-items:flex-start;${ck[i]?"opacity:.45;text-decoration:line-through":""}">
+        <input type="checkbox" data-ck="${i}" ${ck[i]?"checked":""} ${n.recibida&&!n.picking?"":"disabled"} style="width:24px;height:24px;flex:none;margin-top:2px">
+        <span class="pill" style="background:#c0392b;color:#fff;flex:none">${j+1}</span>
+        <div class="grow"><div class="t"><span class="mono">${esc(x.u||"Sin ubicación")}</span> · <b>${x.q} u.</b></div><div class="s">${esc(x.d||x.c)} <span class="mono">${esc(x.c||"")}</span></div></div></label>`).join("")}</div>
+       ${n.recibida&&!n.picking?`<div class="hint" style="margin:0">${hechas} de ${n.items.length} líneas marcadas</div>`:""}`:`<div class="hint" style="margin:0">Esta NV no trae el detalle de productos: revísala en ControlERP.</div>`}
+      ${!n.recibida?`<button type="button" class="primary big" data-paso="recibida">📥 Recibí la NV · empezar</button>`:
+        !n.picking?`<button type="button" class="primary big" data-paso="picking">✅ Terminé el picking</button>`:
+        !n.packing?`<label class="f">Bultos armados<input id="mnBu" inputmode="numeric" value="${n.bultos||""}" placeholder="Ej: 2"></label><label class="f">Observación (opcional)<input id="mnOb" placeholder="Ej: falta 1 talla XL"></label><button type="button" class="primary big" data-paso="packing">📦 Terminé el packing · finalizar</button>`:
+        `<div class="banner" style="margin:0">✅ Terminada ${hm(n.packing)} · ${n.bultos?n.bultos+" bultos · ":""}tiempo total ${dur(n.recibida,n.packing)}</div>`}
+     </div>`:""}</div>`;}).join("")}</div></div>`;
+  box.querySelectorAll("[data-mn]").forEach(b=>b.onclick=()=>{mnAbierta=mnAbierta===b.dataset.mn?null:b.dataset.mn;renderMis();});
+  box.querySelectorAll("[data-ruta]").forEach(b=>b.onclick=()=>verRuta(MN.find(x=>x.nv===mnAbierta)));
+  box.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{const k=mnChk(mnAbierta);k[c.dataset.ck]=c.checked;LS.set("ucd_mnchk_"+mnAbierta,k);renderMis();});
+  box.querySelectorAll("[data-paso]").forEach(b=>b.onclick=async()=>{const paso=b.dataset.paso,n=MN.find(x=>x.nv===mnAbierta);
+    if(paso==="picking"&&n.items&&n.items.length){const k=mnChk(n.nv),f=n.items.length-n.items.filter((x,i)=>k[i]).length;if(f&&!confirm("Faltan "+f+" líneas por marcar. ¿Terminar el picking igual?"))return;}
+    b.disabled=true;try{MN=await api("api_nvPaso",mnAbierta,paso,paso==="packing"?{bultos:($("#mnBu")||{}).value,obs:($("#mnOb")||{}).value}:{});
+      toast(paso==="recibida"?"NV recibida: empieza a contar el tiempo":paso==="picking"?"Picking terminado: sigue con el packing":"NV terminada. ¡Bien!",3000);renderMis();}
+    catch(e){b.disabled=false;toast(errMsg(e),4500);}});
+  clearInterval(mnTic);mnTic=setInterval(()=>document.querySelectorAll("[data-mtic]").forEach(el=>el.textContent=dur(+el.dataset.mtic)),30000);
+}
+async function loadMis(){try{QUIET.add("api_misNV");MN=await api("api_misNV");}catch(e){MN=[];}finally{QUIET.delete("api_misNV");}
+  if(mnAbierta===null){const p=MN.find(n=>n.estado!=="Terminada");if(p&&p.estado!=="Por recibir")mnAbierta=p.nv;}renderMis();}
+async function loadInicio(quiet){loadMis();
   const ck="ucd_cache_ini_"+(S&&S.correo);
   if(!HM){const c=LS.get(ck,null);if(c){HM=c;try{renderInicio();}catch(e){}}}
   const q=quiet||!!HM;if(q)QUIET.add("api_inicio");
