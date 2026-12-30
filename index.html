@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-30d";
+const BUILD="2026-12-30e";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1302,6 +1302,7 @@ function pintaPant(r){
     ${oc?"":`<button type="button" class="sm" data-ra="${esc(p.nv)}">🔔 Volver a sonar en pantalla</button>`}
     <button type="button" class="sm ghost" style="${oc?"":"color:var(--warn);border-color:var(--warn)"}" data-pn="${esc(p.nv)}" data-oc="${oc?0:1}">${oc?"Volver a mostrar":"Quitar"}</button></div></div>`;
   $("#pnBody").innerHTML=(r.enPantalla.length?`<div class="rows">${r.enPantalla.map(p=>fila(p,false)).join("")}</div>`:`<div class="empty">No hay NV pendientes en la pantalla.</div>`)
+    +((r.terminadas||[]).length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">✅ Terminadas (últimos 2 días) (${r.terminadas.length})</summary><div class="rows">${r.terminadas.map(p=>`<div class="row"><div class="grow"><div class="t">NV ${esc(p.nv)}${p.cliente?" · "+esc(p.cliente):""}</div><div class="s">${p.reserva?"Reserva "+esc(p.reserva)+" · ":""}👤 ${esc(p.pickeador||"")} · terminada ${new Date(p.packing).toLocaleString("es-CL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${p.bultos?" · "+p.bultos+" bultos":""}</div></div></div>`).join("")}</div></details>`:"")
     +(r.ocultas.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Quitadas de la pantalla (${r.ocultas.length})</summary><div class="rows">${r.ocultas.slice(0,30).map(p=>fila(p,true)).join("")}</div></details>`:"");
   const asigna=async(btn,nv,nombre,actual)=>{
     if(actual&&nombre!==actual&&!confirm(nombre?"¿Pasar la NV "+nv+" de "+actual+" a "+nombre+"? Sus tiempos parten de cero.":"¿Quitarle la NV "+nv+" a "+actual+"?"))return;
