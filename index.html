@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-30a";
+const BUILD="2026-12-30b";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1733,8 +1733,9 @@ $("#erpFile").onchange=async e=>{
 let HM=null,hmIdx=0,hmTimer=null,hmAuto=null,hmPaused=0,hmRank="hoy";
 /* ---------- Ruta de picking dentro del CD ---------- */
 const ubCod=u=>{const l=[];String(u||"").toUpperCase().replace(/[\s-]/g," ").replace(/\b(PK|EC|BC)\s?([A-Z])\s?(\d{1,5})\b/g,(m,z,a,n)=>{l.push({cod:z+a+n,zona:z==="BC"?"BC":"PK",letra:a,pos:Number(z==="BC"?(n.length>2?n.slice(0,-2):n):n)});return m;});return l;};
+const esServ=x=>/^SERVICIO/i.test(String(x&&x.d||""));
 function rutaOrden(items){const L=[...new Set(items.flatMap(x=>ubCod(x.u)).map(c=>c.zona+c.letra))].sort((a,b)=>(a[0]==="B")-(b[0]==="B")||a.localeCompare(b));
-  return items.map((x,i)=>{const c=ubCod(x.u)[0];const li=c?L.indexOf(c.zona+c.letra):999;return {x,i,c,k:c?[li,c.pos]:[999,0]};})
+  return items.map((x,i)=>{const c=esServ(x)?null:ubCod(x.u)[0];const li=c?L.indexOf(c.zona+c.letra):esServ(x)?1000:999;return {x,i,c,k:c?[li,c.pos]:[li,0]};})
     .sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]);}
 function imprimirHoja(n){if(!n)return;
   const w=window.open("","_blank");if(!w)return toast("Permite las ventanas emergentes para imprimir",4000);
@@ -1808,7 +1809,7 @@ function rutaParadas(items){const S=[];(items||[]).forEach((x,i)=>{const segs=St
     if(!any)S.push({x,i,c:null,et:"",niv:null});});
   const L=[...new Set(S.filter(s=>s.c).map(s=>s.c.zona+s.c.letra))].sort((a,b)=>(a[0]==="B")-(b[0]==="B")||a.localeCompare(b));
   return S.sort((a,b)=>(a.c?L.indexOf(a.c.zona+a.c.letra):999)-(b.c?L.indexOf(b.c.zona+b.c.letra):999)||(a.c?a.c.pos:0)-(b.c?b.c.pos:0));}
-async function verRuta(n,foco){
+async function verRuta(n0,foco){const n=Object.assign({},n0,{items:(n0.items||[]).filter(x=>!esServ(x))}),SV=(n0.items||[]).filter(esServ);
   if(!MAPA)try{MAPA=await api("api_mapaCD");}catch(e){MAPA=[];}
   const R=rutaParadas(n.items),usados=new Set(R.filter(r=>r.c).map(r=>r.c.zona+r.c.letra));
   let lanes=(MAPA.length?MAPA.slice():[]);[...usados].forEach(k=>{if(!lanes.some(l=>l.zona+l.letra===k))lanes.push({zona:k.slice(0,2),letra:k[2],max:20});});
@@ -1867,6 +1868,7 @@ async function verRuta(n,foco){
     else if(pl!==""){lista+=mov("Estos productos no tienen ubicación en la app: búscalos o pregunta al encargado.");pl="";}
     lista+=pick(r,j);});
   if(R.length)lista+=mov(`Vuelve por el ${pz==="BC"?"pasillo central y el pasillo lateral":"pasillo de entrada"} a <b>Inicio · Packing</b> y arma los bultos.`);
+  if(SV.length)lista+=mov(`🧵 <b>Servicios de esta NV</b> (no se pickean, tenlos en cuenta al preparar): ${SV.map(x=>esc(x.d||x.c)+" × "+x.q).join(" · ")}`);
   sheet(`<h2>Ruta de picking · NV ${esc(n.nv)}</h2>
     <div class="hint" style="margin-top:0">Plano del CD visto desde arriba: adelante la zona de picking, atrás los racks. Sal de <b>Inicio</b> y sigue la línea roja en el orden de los números (la posición 1 está al frente de cada pasillo); la línea verde punteada es el regreso a packing. <b>Toca un número</b> para ver solo ese producto.</div>
     <div id="rtPaso" class="banner" style="margin:8px 0;display:none"></div>
@@ -1910,8 +1912,8 @@ function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
       ${n.items&&n.items.length?`<button type="button" class="sm ghost" data-ruta="1" style="align-self:flex-start">🗺️ Ver ruta de picking en el CD</button>
        <div class="rows">${rutaOrden(n.items).map(({x,i},j)=>`<label class="row" style="gap:10px;align-items:flex-start;${ck[i]?"opacity:.45;text-decoration:line-through":""}">
         <input type="checkbox" data-ck="${i}" ${ck[i]?"checked":""} ${n.recibida&&!n.picking?"":"disabled"} style="width:24px;height:24px;flex:none;margin-top:2px">
-        <span class="pill" style="background:#c0392b;color:#fff;flex:none">${j+1}</span>
-        <div class="grow"><div class="t"><span class="mono">${esc(x.u||"Sin ubicación")}</span> · <b>${x.q} u.</b></div><div class="s">${esc(x.d||x.c)} <span class="mono">${esc(x.c||"")}</span></div></div></label>`).join("")}</div>
+        ${esServ(x)?`<span class="pill" style="background:#6b7280;color:#fff;flex:none">🧵</span>`:`<span class="pill" style="background:#c0392b;color:#fff;flex:none">${j+1}</span>`}
+        <div class="grow"><div class="t">${esServ(x)?`<span style="color:#6b7280;font-weight:700">Servicio · no se pickea</span>`:`<span class="mono">${esc(x.u||"Sin ubicación")}</span>`} · <b>${x.q} u.</b></div><div class="s">${esc(x.d||x.c)} <span class="mono">${esc(x.c||"")}</span></div></div></label>`).join("")}</div>
        ${n.recibida&&!n.picking?`<div class="hint" style="margin:0">${hechas} de ${n.items.length} líneas marcadas</div>`:""}`:`<div class="hint" style="margin:0">Esta NV no trae el detalle de productos: revísala en ControlERP.</div>`}
       ${!n.recibida?`<button type="button" class="primary big" data-paso="recibida">📥 Recibí la NV · empezar</button>`:
         !n.picking?`<button type="button" class="primary big" data-paso="picking">✅ Terminé el picking</button>`:
@@ -1923,7 +1925,7 @@ function renderMis(){const box=$("#mnBox");const adm0=S&&S.rol==="admin";
   box.querySelectorAll("[data-ruta]").forEach(b=>b.onclick=()=>verRuta(MN.find(x=>x.nv===mnAbierta)));
   box.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{const k=mnChk(mnAbierta);k[c.dataset.ck]=c.checked;LS.set("ucd_mnchk_"+mnAbierta,k);renderMis();});
   box.querySelectorAll("[data-paso]").forEach(b=>b.onclick=async()=>{const paso=b.dataset.paso,n=MN.find(x=>x.nv===mnAbierta);
-    if(paso==="picking"&&n.items&&n.items.length){const k=mnChk(n.nv),f=n.items.length-n.items.filter((x,i)=>k[i]).length;if(f&&!confirm("Faltan "+f+" líneas por marcar. ¿Terminar el picking igual?"))return;
+    if(paso==="picking"&&n.items&&n.items.length){const k=mnChk(n.nv),f=n.items.filter((x,i)=>!esServ(x)&&!k[i]).length;if(f&&!confirm("Faltan "+f+" líneas por marcar. ¿Terminar el picking igual?"))return;
       return confirmarSalida(n);}
     b.disabled=true;try{MN=await api("api_nvPaso",mnAbierta,paso,paso==="packing"?{bultos:($("#mnBu")||{}).value,obs:($("#mnOb")||{}).value}:{});
       toast(paso==="recibida"?"NV recibida: empieza a contar el tiempo":paso==="picking"?"Picking terminado: sigue con el packing":"NV terminada. ¡Bien!",3000);renderMis();}
