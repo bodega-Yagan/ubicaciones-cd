@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-29ze";
+const BUILD="2026-12-30a";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1299,6 +1299,7 @@ function pintaPant(r){
     <div style="display:flex;gap:8px;width:100%;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">${oc?"":`<select data-pk="${esc(p.nv)}" aria-label="Pickeador de la NV ${esc(p.nv)}" style="flex:1 1 180px;min-width:0;height:44px"><option value="">Elegir pickeador…</option>${[...new Set((r.pickers||[]).concat(p.pickeador?[p.pickeador]:[]))].map(n=>`<option ${n===p.pickeador?"selected":""}>${esc(n)}</option>`).join("")}</select>
       <button type="button" class="sm primary" data-asg="${esc(p.nv)}" data-act="${esc(p.pickeador||"")}">${p.pickeador?"Reasignar":"Asignar"}</button>
       ${p.pickeador?`<button type="button" class="sm ghost" data-des="${esc(p.nv)}" data-act="${esc(p.pickeador)}">Desasignar</button>`:""}`}
+    ${oc?"":`<button type="button" class="sm" data-ra="${esc(p.nv)}">🔔 Volver a sonar en pantalla</button>`}
     <button type="button" class="sm ghost" style="${oc?"":"color:var(--warn);border-color:var(--warn)"}" data-pn="${esc(p.nv)}" data-oc="${oc?0:1}">${oc?"Volver a mostrar":"Quitar"}</button></div></div>`;
   $("#pnBody").innerHTML=(r.enPantalla.length?`<div class="rows">${r.enPantalla.map(p=>fila(p,false)).join("")}</div>`:`<div class="empty">No hay NV pendientes en la pantalla.</div>`)
     +(r.ocultas.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Quitadas de la pantalla (${r.ocultas.length})</summary><div class="rows">${r.ocultas.slice(0,30).map(p=>fila(p,true)).join("")}</div></details>`:"");
@@ -1308,6 +1309,9 @@ function pintaPant(r){
     try{pintaPant(await api("api_pantPickeador",nv,nombre));toast(nombre?"NV "+nv+" asignada a "+nombre:"NV "+nv+" queda sin pickeador",3000);loadHist();}catch(e){btn.disabled=false;toast(errMsg(e),4500);}};
   $("#pnBody").querySelectorAll("[data-asg]").forEach(b=>b.onclick=()=>{const nv=b.dataset.asg,sel=$("#pnBody").querySelector(`[data-pk="${nv}"]`),n=sel.value;
     if(!n)return toast("Elige un pickeador en la lista",2500);if(n===b.dataset.act)return toast("La NV "+nv+" ya está asignada a "+n,2500);asigna(b,nv,n,b.dataset.act);});
+  $("#pnBody").querySelectorAll("[data-ra]").forEach(b=>b.onclick=async()=>{const nv=b.dataset.ra;b.disabled=true;
+    try{await api("api_pantReavisar",nv);toast("🔔 La TV va a sonar con la NV "+nv+" en unos segundos",3500);}catch(e){toast(errMsg(e),4500);}
+    setTimeout(()=>{b.disabled=false;},8000);});
   $("#pnBody").querySelectorAll("[data-des]").forEach(b=>b.onclick=()=>asigna(b,b.dataset.des,"",b.dataset.act));
   $("#pnBody").querySelectorAll("[data-pn]").forEach(b=>b.onclick=async()=>{const nv=b.dataset.pn,oc=b.dataset.oc==="1";
     if(oc&&!confirm("¿Quitar la NV "+nv+" de la pantalla del CD?"))return;b.disabled=true;
