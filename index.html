@@ -650,7 +650,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 $("#btnMenu").onclick=()=>accountSheet();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 /* Si en internet hay una versión más nueva de la página que la que se está mostrando, recargar una vez con la nueva. */
-const BUILD="2026-12-30b";
+const BUILD="2026-12-30c";
 async function selfUpdate(){
   try{const t=await (await fetch("index.html?b="+Date.now(),{cache:"no-store"})).text();const m=t.match(/const BUILD="([^"]+)"/);
     if(m&&m[1]!==BUILD){const k="ucd_upd_"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");location.replace(location.pathname+"?v="+Date.now());}}catch(e){}
@@ -1733,7 +1733,7 @@ $("#erpFile").onchange=async e=>{
 let HM=null,hmIdx=0,hmTimer=null,hmAuto=null,hmPaused=0,hmRank="hoy";
 /* ---------- Ruta de picking dentro del CD ---------- */
 const ubCod=u=>{const l=[];String(u||"").toUpperCase().replace(/[\s-]/g," ").replace(/\b(PK|EC|BC)\s?([A-Z])\s?(\d{1,5})\b/g,(m,z,a,n)=>{l.push({cod:z+a+n,zona:z==="BC"?"BC":"PK",letra:a,pos:Number(z==="BC"?(n.length>2?n.slice(0,-2):n):n)});return m;});return l;};
-const esServ=x=>/^SERVICIO/i.test(String(x&&x.d||""));
+const esServ=x=>!!x&&(/^\s*(SERVICIOS?|BORDADO|ESTAMPADO|SUBLIMADO|SERIGRAF|DESPACHO|FLETE|ENV[IÍ]O|TRANSPORTE|MATRIZ|DISE[NÑ]O|INSTALACI[OÓ]N|MANO DE OBRA|CONFECCI[OÓ]N|PERSONALIZ)/i.test(String(x.d||""))||/^S[A-Z]{1,2}$/i.test(String(x.c||"").trim()));
 function rutaOrden(items){const L=[...new Set(items.flatMap(x=>ubCod(x.u)).map(c=>c.zona+c.letra))].sort((a,b)=>(a[0]==="B")-(b[0]==="B")||a.localeCompare(b));
   return items.map((x,i)=>{const c=esServ(x)?null:ubCod(x.u)[0];const li=c?L.indexOf(c.zona+c.letra):esServ(x)?1000:999;return {x,i,c,k:c?[li,c.pos]:[li,0]};})
     .sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]);}
